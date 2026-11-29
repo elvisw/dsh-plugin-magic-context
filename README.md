@@ -159,14 +159,35 @@ Chinese keyword retrieval.
 
 ## What it accesses
 
-The dsh-go market's package scan rates the plugin as high risk. Its four flags refer to:
+The dsh-go market labels the package `high risk` based on four flags from its static scan.
 
-| Flag | What the plugin uses |
-|---|---|
-| `native-code` (high) | `vendor/onnx/ort-wasm-simd-threaded.wasm` runs local embeddings. It is WebAssembly and needs no native compilation. |
-| `shell` (medium) | Two read-only Git commands identify the repository and its root: `git rev-list --max-parents=0 HEAD` and `git rev-parse --show-toplevel`. Both time out after 3 seconds. The scanner also matches SQLite and regex `.exec()` calls. |
-| `network` (low) | On first use, MiniLM downloads SHA-256-checked assets from Hugging Face or its mirror and caches them. The Web UI calls same-origin host routes. Remote embedding actions call the configured endpoint; starting a rebuild enables remote indexing and search, which can send memory and query text to that endpoint. |
-| `filesystem` (medium) | The runtime database, `memories.db`, journal and model cache live under `~/.local/share/cortexkit/magic-context-dsh-poc/`. Set `dataDir` to move them. |
+**`native-code` (high): local semantic search.** The bundled
+`vendor/onnx/ort-wasm-simd-threaded.wasm` runs MiniLM on your device. Without this WebAssembly file,
+the bundled local model couldn't generate vectors. You can use semantic search without sending
+memory text to an embedding service or configuring an API key. The package needs no native compilation.
+
+**`shell` (medium): project identity and cross-project warnings.** `git rev-list --max-parents=0 HEAD`
+provides a repository identity for project memory, so different checkouts of the same repository can
+find the same memories. `git rev-parse --show-toplevel` finds repository roots so the plugin can warn
+when a session appears to be working in another repository. Both calls are read-only and time out
+after 3 seconds. Without Git, memory uses a directory-based identity and the cross-project check
+doesn't report a result. The scanner also counts SQLite and regex `.exec()` calls as shell use;
+those calls don't start a process.
+
+**`network` (low): model download, host UI and optional remote embeddings.** Local search needs
+the MiniLM model files. On first use, the plugin fetches them from Hugging Face or its mirror,
+checks their SHA-256 hashes and caches them for offline reuse. The Web UI uses same-origin host
+routes to show context statistics and operate the embedding panel. If you choose remote embeddings,
+loading models, testing the connection or starting a rebuild contacts the configured endpoint.
+Once a rebuild enables remote indexing and search, memory and query text can be sent to that endpoint.
+
+**`filesystem` (medium): state across sessions and restarts.** The plugin stores project memories
+in `memories.db` and keeps summaries and the reclaim queue in its runtime database. The journal
+keeps activity records for troubleshooting, and the model cache avoids repeat downloads. These
+files default to `~/.local/share/cortexkit/magic-context-dsh-poc/`, outside the workspace.
+Set `dataDir` to use a different location.
+
+See the [scan replay for `@elvisw/dsh-magic-context@0.18.0`](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/_bmad-output/initiative-dsh-magic-context/acceptance-readme-rewrite-2026-11-19/acceptance-report.md#33-the-four-risk-flags--evidencemarket-risk-scanjson) for the matched files and false positives.
 
 ## Known limits
 
@@ -249,6 +270,17 @@ The behaviour comparison in `PARITY.md` uses Magic Context v0.49.30; the command
 v0.49.59. Each covers the items listed in its table.
 
 See [NOTICE](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/NOTICE) for upstream
-revisions and third-party notices, and [LICENSE](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/LICENSE)
-for the MIT terms, including the warranty disclaimer. Back up memories you need to keep. Model
-and embedding providers set their own terms and charges.
+revisions and third-party notices.
+
+**Compliance and disclaimer**
+
+- **Lawful use.** Follow applicable laws and respect the rights of others when using this plugin.
+- **Third-party services.** If you use a model provider, an embedding service or another third-party
+  application with the plugin, that service's terms and charges apply.
+- **No warranty; back up your data.** The plugin is provided “as is,” without express or implied
+  warranties. It rewrites conversation history, drops tool output and stores memories in local
+  SQLite files. Back up any data you need to keep. See the MIT
+  [LICENSE](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/LICENSE) for the full terms,
+  including limits on liability for data loss, service charges or other damages.
+
+This summary is not legal advice. The license text governs the terms of the software.

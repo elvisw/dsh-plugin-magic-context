@@ -138,14 +138,28 @@ dsh plugin --profile web add @elvisw/dsh-magic-context
 
 ## 它访问什么
 
-dsh-go 插件市场的包扫描将本插件标为 `high risk`。四项标记对应的行为如下：
+dsh-go 插件市场根据静态扫描的四项标记，把本插件评为 `high risk`。
 
-| 标记 | 插件的实际用途 |
-|---|---|
-| `native-code`（high） | 本地向量使用 `vendor/onnx/ort-wasm-simd-threaded.wasm`。这是 WebAssembly，无需原生编译。 |
-| `shell`（medium） | 用 `git rev-list --max-parents=0 HEAD` 和 `git rev-parse --show-toplevel` 识别仓库及其根目录。两条命令均为只读，超时为 3 秒。扫描器也会匹配 SQLite 和正则表达式的 `.exec()`。 |
-| `network`（low） | 首次使用 MiniLM 时，从 Hugging Face 或镜像下载模型文件，校验 SHA-256 后缓存。Web 界面调用宿主的同源路由。远程向量操作访问配置的端点；开始重建后，远程索引与检索可能向该端点发送记忆和查询文本。 |
-| `filesystem`（medium） | 插件运行库、`memories.db`、日志及模型缓存默认保存在 `~/.local/share/cortexkit/magic-context-dsh-poc/`，可用 `dataDir` 改路径。 |
+**`native-code`（high）：在本机做语义检索。** 包内的 `vendor/onnx/ort-wasm-simd-threaded.wasm`
+用来运行 MiniLM。没有这个 WebAssembly 文件，随包提供的本地模型就无法生成向量。有了本地推理，
+语义检索无需把记忆文本发给向量服务，也不需要 API 密钥。安装时无需原生编译。
+
+**`shell`（medium）：识别项目，提醒跨仓库操作。** `git rev-list --max-parents=0 HEAD` 为项目记忆
+提供仓库身份，让同一仓库的不同检出目录能找到同一份记忆。`git rev-parse --show-toplevel`
+用来确定仓库根目录；会话看起来在操作另一个仓库时，插件据此记一条提醒。两条命令均为只读，
+超时为 3 秒。没有 Git 时，记忆按目录区分，跨仓库检查不报告结果。扫描器还会匹配 SQLite 和正则表达式的
+`.exec()`，这些调用不会启动子进程。
+
+**`network`（low）：下载模型、连接宿主界面，以及可选的远程向量。** 本地检索需要 MiniLM 模型文件。
+首次使用时，插件从 Hugging Face 或镜像下载并校验 SHA-256，缓存后可离线使用。Web 界面通过宿主
+的同源路由读取上下文用量、操作向量面板。选用远程向量时，加载模型、测试连接或开始重建会访问配置的端点。
+开始重建启用远程索引和检索后，记忆和查询文本可能发送到该端点。
+
+**`filesystem`（medium）：重启后仍能读到记忆和运行状态。** 项目记忆保存在 `memories.db`，摘要和回收队列
+保存在插件的运行库中。日志供排障时查阅，模型缓存用来避免重复下载。这些文件默认写在工作区外的
+`~/.local/share/cortexkit/magic-context-dsh-poc/`，可通过 `dataDir` 改路径。
+
+扫描命中和误报见 [`@elvisw/dsh-magic-context@0.18.0` 的扫描复核](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/_bmad-output/initiative-dsh-magic-context/acceptance-readme-rewrite-2026-11-19/acceptance-report.md#33-the-four-risk-flags--evidencemarket-risk-scanjson)。
 
 ## 已知限制
 
@@ -221,5 +235,13 @@ node scripts/mc-acceptance.mjs [--hours 72]    # 语料库验收，失败退出 
 v0.49.30，命令对照基于 v0.49.59；两者的范围以各自表格为准。
 
 上游版本和第三方署名见 [NOTICE](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/NOTICE)。
-MIT 条款与免责说明见 [LICENSE](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/LICENSE)。
-请备份需要长期保留的记忆。模型和向量服务以各自的条款及计费规则为准。
+
+**合规与免责声明**
+
+- **合法使用。** 使用本插件时，请遵守适用法律并尊重他人权利。
+- **第三方服务。** 配合本插件使用的模型服务、向量服务和其他第三方应用，适用各自的服务条款和计费规则。
+- **无担保，请备份数据。** 本插件按现状提供，不附带明示或默示担保。插件会改写对话历史、丢弃工具输出，
+  并将记忆保存在本地 SQLite 文件中。请备份需要保留的数据。数据丢失、服务费用及其他损失的责任限制，
+  见 MIT [LICENSE](https://github.com/elvisw/dsh-plugin-magic-context/blob/main/LICENSE)。
+
+以上说明不构成法律意见。软件许可及免责条款以许可证原文为准。
