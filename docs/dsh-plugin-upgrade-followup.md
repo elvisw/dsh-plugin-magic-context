@@ -1,4 +1,4 @@
-# DSH Magic Context 适配器 — 工程记录与升级跟进指南
+# Magic Context 的 DSH 移植 — 工程记录与升级跟进指南
 
 > Status: current — upgrade procedure (last verified 2026-11-16); §1 is a historical v0.49.30 baseline, not v0.49.55 parity.
 > Scope: re-alignment workflow for a future MC/DSH upgrade.
@@ -8,10 +8,10 @@
 > 涉及 fence 余量/契约冻结/共享库比对的段落已过时，保留为历史工程记录。
 >
 > 用途：Magic Context（MC）或 DeepSeek Harness（DSH）主版本变化后，用本文档快速
-> 重新对齐适配器。先读「基线锚点」，再按「跟进流程」执行，对不上的地方查「对齐面
+> 重新对齐移植版。先读「基线锚点」，再按「跟进流程」执行，对不上的地方查「对齐面
 > 清单」定位 MC 源码依据，接缝坏了查「DSH 接缝清单」。
 >
-> 工程目录：本仓库根（适配器本体）；测试：`tests/**/*.spec.ts`；
+> 工程目录：本仓库根；测试：`tests/**/*.spec.ts`；
 > 可运行测试套：`tests/`（自包含，无需 DSH checkout）。
 >
 > **基线说明（2026-11-14）**：本文 `§1` 的 `v0.49.30` 锚点是最后一次**整表**核对；
@@ -24,7 +24,7 @@
 
 ## 0. 单仓模式（2026-10-09 收敛，先读这节）
 
-适配器自 2026-10-08 起独立成仓，开发、构建、测试均在本仓库闭环：
+移植版自 2026-10-08 起独立成仓，开发、构建、测试均在本仓库完成：
 
 - **插件仓库** = 本仓库（npm 包名 `@elvisw/dsh-magic-context`，含 typecheck + 仓内 vitest 套件 + `npm run gate`）。
   desktop profile 经 pnpm `link:` 加载它（`bundles: ['@elvisw/dsh-magic-context']`，loader row id 仍为 `magic-context-dsh`），HMR root 指向同一目录。
@@ -65,7 +65,7 @@
 ## 3. DSH 接缝清单（DSH 升级最先坏的地方）
 
 ### 3.1 时序接缝
-- **preStep**（`index.ts` preStep 注册）：DSH 无请求前注入点，适配器在 preStep 组装
+- **preStep**（`index.ts` preStep 注册）：DSH 无请求前注入点，插件在 preStep 组装
   m[0]/m[1]/`<memory-updates>` 并做压力决策。MC 对应 `m0_compose.rs` 的请求前组装。
 - **postToolExecute**：工具结果落地时打 §N§ 标签（fail-open；曾在 hmr 重挂载竞态中
   抛 `database is not open`，已包 try/catch）。
@@ -96,9 +96,9 @@
   dsh-client-tsdown 未发布）；座位 `conversation.composer.dock`（order 2，兜底
   `shell.overlay`）；client 改动需页面 F5。
 
-## 4. 对齐面清单（MC 源码 ↔ 适配器）
+## 4. 对齐面清单（MC 源码 ↔ DSH 移植版）
 
-| MC 依据 | 适配器移植 | 跟进时 diff 的 MC 路径 |
+| MC 依据 | 本仓库实现 | 跟进时 diff 的 MC 路径 |
 |---|---|---|
 | `inject-compartments.ts`（m[0]/m[1] 渲染、水位、mutation 过滤 :2825-2848） | `core/compartments.ts` + `dsh/management-pass.ts` | 同名文件 |
 | `storage-memory.ts` / 写契约文档 §1.1（29 列、UNIQUE hash、promotion 纯 append） | `core/memory-write.ts` | 同上 + `docs/dsh-plugin-memory-write-contract.md` |
@@ -136,7 +136,7 @@ git -C <上游 checkout> log v0.45.0..<NEW> --oneline -- \
    上游跟进改为：重新 clone cortexkit/magic-context（或复用已有 clone）→ 直接按
    §4 的对齐命令取"文件 → 提交数"表，跳过重放。
 
-1. **MC 侧**：§4 的 diff 命令 → 逐条核对到适配器文件；schema >94 时改
+1. **MC 侧**：§4 的 diff 命令 → 逐条核对到插件源文件；schema >94 时改
    `MEMORY_SCHEMA_MAX_VERSION` 并核对迁移。
 2. **DSH 侧**：§3 逐条冒烟——preStep 注入、postToolExecute 打标、requestError 应急、
    `ctx.llm` 流、client 座位。
@@ -163,7 +163,7 @@ git -C <上游 checkout> log v0.45.0..<NEW> --oneline -- \
 6. **存储交叉校验（可选，host-agnostic）**：`npx -y @cortexkit/magic-context@latest
    doctor store init` —— 上游 doctor 报 store 路径与 schema 版本，并拒绝比自身更新的库。
    它**没有 DSH lane**（上游宿主适配器只有 opencode/opencode2/pi/omp），但这一条与宿主
-   无关，适合在改 fence 前后各跑一次做对照。本适配器的对应物是插件新家的
+   无关，适合在改 fence 前后各跑一次做对照。本仓库的对应脚本是
    `node scripts/dsh-doctor.mjs`（`npm run doctor`，只读）：输出 fence 余量裁决、
    事件车道心跳（挂载过却长期零 journal/usage 活动 = 事件接缝可能已静默失效，
    启发式只 WARN）、悬空 historian run、失败尾部与 embedding 车道状态，退出码 1

@@ -20,25 +20,25 @@ DSH 还在 developer preview，破坏性变更属于预期内。这个包的结�
 
 **能力探测 fail-loud。** `probeDshSeams` 在启动期校验接缝可用性，不可用就抛错，绝不静默假装在管理上下文。
 
-**版本 fence。** 适配器库 schema 链当前 v11，前向迁移，库比代码新就拒开。自有语料库 `memories.db` 版本线从 v95 起（2026-10-13 切换，之后续号归本插件），由 `MEMORY_SCHEMA_MAX_VERSION` 守住，超出时读路径拒绝、写路径转只读并告警。
+**版本 fence。** 插件运行库 schema 链当前 v11，前向迁移，库比代码新就拒开。自有语料库 `memories.db` 版本线从 v95 起（2026-10-13 切换，之后续号归本插件），由 `MEMORY_SCHEMA_MAX_VERSION` 守住，超出时读路径拒绝、写路径转只读并告警。
 
 **测试即探针。** 集成测试同时是接缝契约测试。DSH 升级后重跑，破坏点能精确定位到 `src/dsh/`。
 
 ## 双库
 
-**适配器库** `~/.local/share/cortexkit/magic-context-dsh-poc/dsh-magic-context.db`：tags / usage / pending_drops / compartments / baseline / domains / queues / journal，schema v11。
+**插件运行库** `~/.local/share/cortexkit/magic-context-dsh-poc/dsh-magic-context.db`：tags / usage / pending_drops / compartments / baseline / domains / queues / journal，schema v11。
 
 **自有语料库** `~/.local/share/cortexkit/magic-context-dsh-poc/memories.db`：项目记忆 + 全域行 + 画像 + 向量。legacy `context.db` 已封存不读，2026-10-13 硬切换，与上游只做功能跟进，没有存储兼容义务。
 
-**`flush_requested` 与 v10 → v11 迁移**：适配器库 schema v11 相对 v10 的唯一改动是给 `pending_drops` 加了一列 `flush_requested INTEGER NOT NULL DEFAULT 0`（`src/core/stores.ts:690-695`）。它记的是「这条已排队的回收被 `/ctx-flush` 要求在下一次消息强制落地」。设计上刻意放在队列表的行上而不是 tag 上：只有已经在排的回收才能被强制，且这个标记必须跨进程存活到下一个 pre-step（同处注释 687-689 行）。排队时写 1、落地时清 0、每次新入队也重置为 0。v10 的库打开时自动执行这条 `ALTER TABLE`，不需要手工迁移。
+**`flush_requested` 与 v10 → v11 迁移**：插件运行库 schema v11 相对 v10 的唯一改动是给 `pending_drops` 加了一列 `flush_requested INTEGER NOT NULL DEFAULT 0`（`src/core/stores.ts:690-695`）。它记的是「这条已排队的回收被 `/ctx-flush` 要求在下一次消息强制落地」。设计上刻意放在队列表的行上而不是 tag 上：只有已经在排的回收才能被强制，且这个标记必须跨进程存活到下一个 pre-step（同处注释 687-689 行）。排队时写 1、落地时清 0、每次新入队也重置为 0。v10 的库打开时自动执行这条 `ALTER TABLE`，不需要手工迁移。
 
-**数据目录**：默认 `~/.local/share/cortexkit/magic-context-dsh-poc/`（`src/core/stores.ts` 的 `defaultDataDir()`，即 `join(homedir(), '.local','share','cortexkit','magic-context-dsh-poc')`）。两个库、`activity.log`、模型缓存都在这里。配置键 `dataDir`（`src/dsh/config.ts:11`）可以覆盖，读取点是 `src/index.ts:249` 的 `config.dataDir ?? defaultDataDir()`；适配器库、`memories.db`、journal 与模型缓存一起跟着走。
+**数据目录**：默认 `~/.local/share/cortexkit/magic-context-dsh-poc/`（`src/core/stores.ts` 的 `defaultDataDir()`，即 `join(homedir(), '.local','share','cortexkit','magic-context-dsh-poc')`）。两个库、`activity.log`、模型缓存都在这里。配置键 `dataDir`（`src/dsh/config.ts:11`）可以覆盖，读取点是 `src/index.ts:249` 的 `config.dataDir ?? defaultDataDir()`；插件运行库、`memories.db`、journal 与模型缓存一起跟着走。
 
 ## 存储与检索引擎
 
 记忆行的身份是 `git:<root-sha>` 或 `dir:<hash>`，自动从工作目录推导。
 
-全文索引用 FTS5，分词器是 `porter unicode61`，与上游一致。这个分词器**不切分中文**：一整段连续汉字会被当成一个 token，所以中文查询在全文通道基本命中不了，只能靠向量通道。这是上游既有行为，不是本适配器的缺陷，详见 [memory-architecture-challenge](memory-architecture-challenge-2026-10-10.md)。
+全文索引用 FTS5，分词器是 `porter unicode61`，与上游一致。这个分词器**不切分中文**：一整段连续汉字会被当成一个 token，所以中文查询在全文通道基本命中不了，只能靠向量通道。详见 [memory-architecture-challenge](memory-architecture-challenge-2026-10-10.md)。
 
 混合得分按 `0.7 × 余弦 + 0.3 × 倒数排名` 合并，只有单一来源时乘 0.8 惩罚。命中标签 `hybrid` / `semantic` / `fts` 就是这么来的。
 
@@ -71,7 +71,7 @@ DSH 还在 developer preview，破坏性变更属于预期内。这个包的结�
 
 | 落点 | 内容 |
 |---|---|
-| 适配器库的 `journal` 表 | 结构化，可按 kind / level / session / 时间窗 SQL 查询 |
+| 插件运行库的 `journal` 表 | 结构化，可按 kind / level / session / 时间窗 SQL 查询 |
 | 同目录的 `activity.log` | 单行文本镜像，便于 `tail` / grep；超过 5 MiB 自动轮转（`mirrorMaxBytes`，`src/core/journal.ts:277`） |
 
 隐私与体量的纪律在 `src/core/journal.ts:13-16` 写死了：**消息正文永远不记录**，调用点只传计数、tag 号、token 估算、原因与耗时；每个字符串被截断、每个数组被设上限，长会话也不会把库撑大。

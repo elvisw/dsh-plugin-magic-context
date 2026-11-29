@@ -501,3 +501,15 @@ after = []
 hitl = true
 risk = "low"
 refine = true
+
+[[entry]]
+id = 43
+type = "story"
+title = "统一 Magic Context 的移植表述"
+description = "在中英文 README 开头说明这是 Magic Context 在 DeepSeek Harness 上的移植，并统一现行文档对本项目的称呼。"
+verify = "逐处检查保留的适配器术语；从本地 npm 包读回两份 README、NOTICE 和 LICENSE，确认介绍、原项目链接及署名。"
+covers = []
+after = []
+hitl = false
+risk = "low"
+refine = true

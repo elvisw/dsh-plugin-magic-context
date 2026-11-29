@@ -1,6 +1,6 @@
 # Notices
 
-This repository is the DeepSeek Harness adapter extracted from **magic-context**.
+This repository is a port of **Magic Context** to DeepSeek Harness.
 It carries work from more than one project, under more than one copyright, and
 MIT requires the notices to travel with it. This file records where each part
 came from and the exact revisions it was taken at.
@@ -8,7 +8,7 @@ came from and the exact revisions it was taken at.
 ## This fork
 
 The npm package `@elvisw/dsh-magic-context` is maintained by **elvisw**
-(https://github.com/elvisw). It is a fork of the DSH adapter previously
+(https://github.com/elvisw). It is a fork of the DSH port previously
 published as `dsh-plugin-magic-context` by wukai; the fork used
 `@elvisw/dsh-plugin-magic-context` for `0.12.x` and renamed to
 `@elvisw/dsh-magic-context` in `0.13.0`. The upstream package and repository
@@ -16,9 +16,9 @@ are not modified by this fork; upstream credit and the notices below remain in
 force. The loader row id (`magic-context-dsh`), settings namespace, and plugin
 data directory are intentionally unchanged.
 
-Upstream DSH adapter: `wk544863858/dsh-plugin-magic-context`, npm
+Upstream DSH port: `wk544863858/dsh-plugin-magic-context`, npm
 `dsh-plugin-magic-context@0.11.2` (last public release, 2026-11-11), MIT,
-Copyright (c) 2026 wukai — the DeepSeek Harness adapter in this repository.
+Copyright (c) 2026 wukai — the upstream DeepSeek Harness port.
 Fork modifications are Copyright (c) 2026 elvisw, also under MIT.
 
 Starting with 0.12.0 this fork differs from upstream 0.11.2 in its recovery
@@ -37,23 +37,21 @@ package before installing this one.
 
 MIT License, Copyright (c) 2025 Ufuk Altinok.
 
-The adapter is derived from this project: it shares its memory contracts, its
-on-disk formats, and its design language. Extracted from upstream tag
-**v0.46.0** (commit `651c105a9`). The adapter's own commits were replayed out of
+The DSH port was extracted from Magic Context tag **v0.46.0** (commit
+`651c105a9`). The original DSH port's commits were replayed out of
 the `dsh` branch of a local magic-context checkout at `e34eda955`
 (2026-10-08) — 60 commits, authors and dates preserved.
 
-The adapter's own database lives under the upstream project's directory
-(`~/.local/share/cortexkit/magic-context-dsh-poc`) and reads the shared memory
-bank at (`~/.local/share/cortexkit/magic-context/context.db`) on purpose: that
-is the interoperability path with magic-context, so the namespace stays.
+The plugin's data defaults to `~/.local/share/cortexkit/magic-context-dsh-poc`.
+Since 2026-10-13 it has used its own `memories.db`, independent of Magic Context's
+legacy `context.db`.
 
 ## DeepSeek Harness (DSH) — https://github.com/deepseek-ai/deepseek-harness
 
 MIT License.
 
 DSH is a separate project and is **not** included here; its packages are
-consumed as dependencies. The adapter implements the DSH plugin seams
+consumed as dependencies. The port implements the DSH plugin seams
 (`@deepseek-ai/cordis`, `@deepseek-ai/dsh-agent`, `-compaction`, `-llm`,
 `-session`, `-tools`, and the client/session services). It is written against
 DSH **0.2.1-rc.1** — checkout `1600d8a1e`, published on npm under the

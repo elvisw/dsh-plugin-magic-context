@@ -3,9 +3,8 @@
 本文件记录本仓库面向公众的版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-这是一个 **DeepSeek Harness（DSH）适配器**仓库，不是 magic-context 本体：它把
-[magic-context](https://github.com/cortexkit/magic-context)（MIT，Copyright (c) 2025 Ufuk Altinok）
-的上下文管理与记忆能力移植到 DSH 的插件 / surface 体系上。代码出处、被 vendored 的第三方文件与
+这是 [Magic Context](https://github.com/cortexkit/magic-context/) 在 DeepSeek Harness 上的移植。
+原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
 ## [0.18.15] - 2026-11-29

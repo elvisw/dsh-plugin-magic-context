@@ -19,14 +19,14 @@
 
 | 库 | 路径 | 谁写 |
 |---|---|---|
-| 自有语料库 | `~/.local/share/cortexkit/magic-context-dsh-poc/memories.db` | 只有本适配器（版本线继承 v95 起点，续号归本插件） |
-| 适配器自有库 | `~/.local/share/cortexkit/magic-context-dsh-poc/dsh-magic-context.db` | 只有本适配器（schema v11） |
+| 自有语料库 | `~/.local/share/cortexkit/magic-context-dsh-poc/memories.db` | 本插件独占（版本线从 v95 起） |
+| 插件运行库 | `~/.local/share/cortexkit/magic-context-dsh-poc/dsh-magic-context.db` | 本插件独占（schema v11） |
 
 legacy `~/.local/share/cortexkit/magic-context/context.db` 已**封存不读**（2026-10-13
 硬切换；上游 MC 若仍在用它，与本项目无关）。
-排查任何问题，先问"这条数据在哪个库里"——域、队列、journal、baseline 在适配器库；
+排查任何问题，先问"这条数据在哪个库里"——域、队列、journal、baseline 在插件运行库；
 记忆正文、画像行、embedding 在语料库。**混着看会得出错误的结论**（域判定第一版就踩过：
-拿适配器句柄去问 `user_memories`，恒报"没有画像表"）。
+拿运行库句柄去问 `user_memories`，恒报"没有画像表"）。
 
 **② 语料库版本超上限（corpus fence），先停手**
 
@@ -170,9 +170,9 @@ node -e 'const {DatabaseSync}=require("node:sqlite"); const p=process.env.USERPR
    下，**不是** GUI 里；且 patch 是整键替换，写漏子键会被整块覆盖。
 2. **`已启用却没有任何成员`** ⇒ 启用了却零成员 = 该域看不到任何项目。
     用 `/ctx-global add <domain> <identity>` 加成员（身份必须是规范化形式
-    `git:<sha>` / `dir:<hash>`——裸路径身份与适配器的规范化身份不匹配，加了域也静默不激活）。
+    `git:<sha>` / `dir:<hash>`——裸路径身份与插件的规范化身份不匹配，加了域也静默不激活）。
 3. **`domain.profile-pool` 报"语料库没有 user_memories 表"** ⇒ 语料库没打开或被 fence
-   （版本高于适配器支持）。此时画像车道无源，先看 acceptance 里 `fence.version` 的结论。
+   （版本高于插件支持）。此时画像车道无源，先看 acceptance 里 `fence.version` 的结论。
 4. **写入没生效但命令报成功** ⇒ 检查 `boot` 里的 `memoryWrite`：
    `read-only` 表示 corpus fence 生效，**所有写路径都在失败**（这是历史上出现过的
    "全写失败却对外宣称 read-write"形态，acceptance 的 `fence.exposure` 专门盯它）。
@@ -180,8 +180,8 @@ node -e 'const {DatabaseSync}=require("node:sqlite"); const p=process.env.USERPR
    （写入路径不嵌入，默认关曾让新记忆永远无向量）；实测库 dry-run 结论是
    parity 1.000000 PASS。排查前先确认主导空间：
    **只允许写 dominant `model_id`**，写错就是第三个空间（见 §7）。
-   本地模型的缓存在**适配器库同级的 `models/`**（`defaultEmbeddingCacheDir`），~87 MB；
-   若在**别处**（例如仓库根）看到 `models/`，说明某次运行用了相对适配器路径
+   本地模型的缓存在**插件运行库同级的 `models/`**（`defaultEmbeddingCacheDir`），~87 MB；
+   若在**别处**（例如仓库根）看到 `models/`，说明某次运行用了相对数据路径
    （`dirname('.')`）——那是缓存副本，删掉只会让下次重新下载，不影响任何数据。
 6. **会话日志被判定损坏** ⇒ 见 PROJECT_RULES 的两条禁令（§7 第 3 条）：先确认该会话不在
    运行中，再修，且只修 loader 致命项。修复工具不接受"看起来不对"就改。

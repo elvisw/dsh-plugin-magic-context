@@ -123,7 +123,7 @@ than a mirrored implementation.
 
 ## 5. Compaction takeover scope
 
-`registerCompactionEngine` only mounts the adapter's root `ctx.compaction` seam. It is a
+`registerCompactionEngine` only mounts the plugin's root `ctx.compaction` seam. It is a
 **flat/headless host** switch, not a general compaction takeover.
 
 - In DSH 0.2.2-rc.1, the Web and Desktop bundles disable the root `compaction-basic` row,
