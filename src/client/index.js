@@ -31,8 +31,8 @@
  *     `cordis.patch.yml` override row. This half never touches a file.
  *
  * Only modules from the shell's static module table are required (`react`,
- * `@deepseek-ai/dsh-client-ui-primitives`); every other collaborator arrives as
- * a Cordis service (`slots`, `configForms`).
+ * `react-dom`, `@deepseek-ai/dsh-client-ui-primitives`); every other collaborator
+ * arrives as a Cordis service (`slots`, `configForms`).
  */
 
 window.__ModuleLoader__.load({
@@ -48,6 +48,12 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const { useEffect, useRef, useState } = React
     const el = React.createElement
+    let createPortal
+    try {
+      createPortal = require('react-dom')?.createPortal
+    } catch {
+      /* Older shells can still render the panel inline. */
+    }
 
     /* ------------------------------------------------------------------ *
      * Contracts
@@ -4422,17 +4428,17 @@ window.__ModuleLoader__.load({
     // `noiseLine`) stays — the pill's expanded panel still renders journal
     // rows with it.
 
+    const PANEL_WIDTH = 352
+    const PANEL_GAP = 8
     /** Where the expanded panel opens when the pill cannot be measured. */
     const PANEL_FALLBACK_ANCHOR = { right: 12, bottom: 44, maxHeight: 400 }
 
     /**
      * Anchor the panel just above and right-aligned with the pill.
      *
-     * The panel is `position: fixed` on purpose: the status bar sits inside the
-     * composer, whose scroll/overflow containers would otherwise clip a panel
-     * opened upward. Measuring the pill keeps it attached to whichever seat
-     * rendered it, and the values are clamped so the panel cannot leave the
-     * viewport.
+     * The dock can be a containing block for fixed descendants. Portal to
+     * the body so the panel's fixed offsets and the pill's measured rect use
+     * the same viewport coordinate system.
      */
     function anchorAbove(node) {
       if (node === null || node === undefined || typeof node.getBoundingClientRect !== 'function' || typeof window === 'undefined') {
@@ -4440,13 +4446,15 @@ window.__ModuleLoader__.load({
       }
       try {
         const rect = node.getBoundingClientRect()
-        const viewportHeight = typeof window.innerHeight === 'number' ? window.innerHeight : 0
-        const viewportWidth = typeof window.innerWidth === 'number' ? window.innerWidth : 0
-        const bottom = Math.max(8, viewportHeight - rect.top + 8)
+        const viewport = node.ownerDocument?.documentElement
+        const viewportHeight = viewport?.clientHeight || window.innerHeight
+        const viewportWidth = viewport?.clientWidth || window.innerWidth
+        const width = Math.min(PANEL_WIDTH, Math.max(0, viewportWidth - 2 * PANEL_GAP))
+        const bottom = Math.max(PANEL_GAP, viewportHeight - rect.top + PANEL_GAP)
         return {
-          right: Math.max(8, viewportWidth - rect.right),
+          right: Math.max(PANEL_GAP, Math.min(viewportWidth - rect.right, viewportWidth - width - PANEL_GAP)),
           bottom,
-          maxHeight: Math.max(160, Math.min(480, viewportHeight - bottom - 8)),
+          maxHeight: Math.max(0, Math.min(480, viewportHeight - bottom - PANEL_GAP)),
         }
       } catch (error) {
         return PANEL_FALLBACK_ANCHOR
@@ -4486,6 +4494,23 @@ window.__ModuleLoader__.load({
       const [hovered, setHovered] = useState(false)
       const [pillWidth, setPillWidth] = useState(undefined)
       const pillRef = useRef(null)
+      const panelRef = useRef(null)
+      useEffect(() => {
+        if (!open || typeof window.requestAnimationFrame !== 'function') return undefined
+        // Sidebar transitions can translate the pill without resizing it.
+        let previous = anchor
+        let frame
+        const follow = () => {
+          const next = anchorAbove(pillRef.current)
+          if (next.right !== previous.right || next.bottom !== previous.bottom || next.maxHeight !== previous.maxHeight) {
+            previous = next
+            setAnchor(next)
+          }
+          frame = window.requestAnimationFrame(follow)
+        }
+        frame = window.requestAnimationFrame(follow)
+        return () => window.cancelAnimationFrame(frame)
+      }, [open])
       useEffect(() => {
         const node = pillRef.current
         if (node === null || node === undefined) return undefined
@@ -4675,8 +4700,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const previous = typeof document !== 'undefined' ? document.activeElement : null
         if (!open) return undefined
-        const panel = typeof document !== 'undefined'
-          ? document.querySelector('[data-mc-panel]') : null
+        const panel = panelRef.current
         const focusables = panel === null ? [] : Array.from(panel.querySelectorAll(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
         ))
@@ -4975,6 +4999,8 @@ window.__ModuleLoader__.load({
       ])
 
       const panel = el('div', {
+        key: 'panel',
+        ref: panelRef,
         'data-mc-surface': '1',
         'data-mc-panel': '1',
         tabIndex: -1,
@@ -4984,8 +5010,9 @@ window.__ModuleLoader__.load({
           bottom: place.bottom,
           zIndex: 60,
           pointerEvents: 'auto',
-          width: 352,
-          maxWidth: 'calc(100vw - 24px)',
+          boxSizing: 'border-box',
+          width: PANEL_WIDTH,
+          maxWidth: `calc(100% - ${2 * PANEL_GAP}px)`,
           maxHeight: place.maxHeight,
           overflowY: 'auto',
           padding: '12px 14px 10px',
@@ -5048,10 +5075,13 @@ window.__ModuleLoader__.load({
         ]),
       ])
 
+      const popover = typeof createPortal === 'function' && typeof document !== 'undefined' && document.body
+        ? createPortal(panel, document.body, 'panel')
+        : panel
       return placement === 'overlay'
         ? el('div', {
           style: { position: 'fixed', right: 12, bottom: 10, zIndex: 40, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', pointerEvents: 'none' },
-        }, [panel, pill])
+        }, pill, popover)
         : el('div', {
           style: {
             display: 'inline-flex',
@@ -5061,7 +5091,7 @@ window.__ModuleLoader__.load({
             fontSize: 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)',
             lineHeight: 'calc(20px + var(--dsh-content-font-delta-secondary, 0px))',
           },
-        }, [panel, pill])
+        }, pill, popover)
     }
 
     /**
@@ -5243,6 +5273,7 @@ window.__ModuleLoader__.load({
         // node-side spec pins them so a formatting regression (the scope bug
         // that briefly unmounted the pill) cannot come back silently.
         compactTok, fmtInt, spanOf, trimSummary, timeShort, buildTelemetryView, displayStatusOf,
+        anchorAbove,
         // The pill's "is anything wrong NOW" window: pinned by
         // tests/client-pure.spec.ts so the badge cannot silently fall back to the
         // cumulative count (it stayed red for 21.5 h of uptime on provider-side

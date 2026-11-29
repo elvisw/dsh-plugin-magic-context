@@ -18,7 +18,11 @@ const CLIENT_SOURCE = readFileSync(CLIENT, 'utf8')
 const PACKAGE_JSON = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { name: string }
 
 let definition: { id?: string; factory?: (require: (name: string) => unknown) => Record<string, unknown> } | null = null
-const window = { __ModuleLoader__: { load: (def: unknown) => { definition = def as typeof definition } } }
+const window = {
+  innerWidth: 1000,
+  innerHeight: 800,
+  __ModuleLoader__: { load: (def: unknown) => { definition = def as typeof definition } },
+}
 // eslint-disable-next-line @typescript-eslint/no-implied-eval
 new Function('window', CLIENT_SOURCE)(window)
 const factory = definition?.factory
@@ -37,6 +41,9 @@ const api = factory((name) => {
   __diagnostics: {
     PKG_NAME: string
     compactTok: (value: unknown) => string
+    anchorAbove: (node: { getBoundingClientRect: () => { right: number; top: number } }) => {
+      right: number; bottom: number; maxHeight: number
+    }
     fmtInt: (value: unknown) => string
     spanOf: (value: unknown) => string
     timeShort: (value: unknown) => string
@@ -154,6 +161,11 @@ const api = factory((name) => {
 }
 
 const { compactTok, fmtInt, spanOf, trimSummary, countRecentErrors, errorRecentMs } = api.__diagnostics
+
+it('keeps the telemetry panel within the available viewport near the left and top edges', () => {
+  const anchor = api.__diagnostics.anchorAbove({ getBoundingClientRect: () => ({ right: 150, top: 140 }) })
+  expect(anchor).toEqual({ right: 640, bottom: 668, maxHeight: 124 })
+})
 
 describe('compactTok — the one token-scale formatter', () => {
   it('keeps small counts bare, k-scale with one decimal, M-scale likewise', () => {

@@ -1,0 +1,102 @@
+{
+  "measurements": [
+    {
+      "stage": "sidebar-open",
+      "viewport": {
+        "width": 1566,
+        "height": 904
+      },
+      "sidebar": {
+        "x": 861,
+        "y": 0,
+        "width": 705,
+        "height": 904,
+        "top": 0,
+        "right": 1566,
+        "bottom": 904,
+        "left": 861
+      },
+      "pill": {
+        "x": 535.40625,
+        "y": 878,
+        "width": 63.1875,
+        "height": 22,
+        "top": 878,
+        "right": 598.59375,
+        "bottom": 900,
+        "left": 535.40625
+      },
+      "panel": {
+        "x": 246.59375,
+        "y": 566.046875,
+        "width": 352,
+        "height": 303.953125,
+        "top": 566.046875,
+        "right": 598.59375,
+        "bottom": 870,
+        "left": 246.59375
+      }
+    },
+    {
+      "stage": "resized-while-open",
+      "viewport": {
+        "width": 1280,
+        "height": 904
+      },
+      "sidebar": {
+        "x": 680,
+        "y": 0,
+        "width": 600,
+        "height": 904,
+        "top": 0,
+        "right": 1280,
+        "bottom": 904,
+        "left": 680
+      },
+      "pill": {
+        "x": 420.8125,
+        "y": 878,
+        "width": 111.375,
+        "height": 22,
+        "top": 878,
+        "right": 532.1875,
+        "bottom": 900,
+        "left": 420.8125
+      },
+      "panel": {
+        "x": 180.1875,
+        "y": 415.484375,
+        "width": 352,
+        "height": 454.515625,
+        "top": 415.484375,
+        "right": 532.1875,
+        "bottom": 870,
+        "left": 180.1875
+      }
+    }
+  ],
+  "served": [
+    {
+      "sha256": "87c797d2c6f61ce5dae94980195f6a7a5d075272b38e9bfa1152e56a763b742d",
+      "bytes": 272557
+    }
+  ],
+  "browser": "Edge 158.0.4370.45",
+  "escapeRestoredFocus": true,
+  "passed": true,
+  "dsh": "0.2.2-rc.5",
+  "node": "v24.21.0",
+  "package": "@elvisw/dsh-magic-context@0.18.14 (local candidate)",
+  "clientSha256": "87c797d2c6f61ce5dae94980195f6a7a5d075272b38e9bfa1152e56a763b742d",
+  "tarballSha256": "80b06045858d9a02a55cd0118608226d403746d89d20896c170419a21e5d7a6f",
+  "loopbackSessionFixtureReplied": true,
+  "isolation": {
+    "npmPrefix": "dsh-home/profiles/t42",
+    "npm_cache": "npm-cache",
+    "npm_userconfig": "userconfig.npmrc",
+    "npm_globalconfig": "globalconfig.npmrc",
+    "pnpm_globalconfig": "config/pnpm/config.yaml",
+    "pnpm_store_dir": "pnpm-store",
+    "pnpmStorePath": "pnpm-store/v11"
+  }
+}

@@ -489,3 +489,15 @@ after = [40]
 hitl = true
 risk = "low"
 refine = true
+
+[[entry]]
+id = 42
+type = "bug"
+title = "右侧栏打开时 MC 浮窗偏移到界面外"
+description = "打开 DSH 右侧栏后，从输入框下方打开 Magic Context，浮窗可能向左移出窗口。用户应能在侧栏保持打开时查看完整浮窗。"
+verify = "在隔离 Windows DSH Web 0.2.2-rc.5 会话里，先打开右侧栏，再点击 MC 胶囊；记录浏览器实际几何，验证面板在视口内且靠近胶囊，窗口缩放后仍定位正确。"
+covers = []
+after = []
+hitl = true
+risk = "low"
+refine = true
