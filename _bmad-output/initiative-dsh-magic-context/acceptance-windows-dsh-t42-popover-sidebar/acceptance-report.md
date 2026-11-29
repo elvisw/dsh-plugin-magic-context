@@ -30,3 +30,10 @@ python run-host.py --node <node.exe> --dsh-bin <rc.5的lib/bin.js> --playwright 
 首次启动在打开浏览器前失败：既有临时宿主的 `undici/index.js` 缺失（`ERR_MODULE_NOT_FOUND`）。改用另一份经版本和 HTTP proxy 模块导入检查的 rc.5 运行时，使用 `--resume-root` 复用同一隔离 profile 和已安装候选。没有为此重建或重装候选。
 
 浏览器首次打开后，延迟出现的宿主预览说明挡住了「新建会话」，尚未进入待测路径。验收脚本改为在预览说明出现时用宿主按钮确认，复用同一候选和 profile；真实侧栏及浮窗几何路径执行一次并通过。
+
+## 正式发布
+
+- [`@elvisw/dsh-magic-context@0.18.15`](https://www.npmjs.com/package/@elvisw/dsh-magic-context/v/0.18.15) 已成为 npm `latest`。[Node 22 / 24 CI](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/46242681843) 和 [OIDC 发布](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/46242765321) 均通过。
+- registry tarball 为 4,083,545 字节；解包后 71 个文件与本地 `0.18.15` 打包产物逐字节一致。发布客户端的 SHA-256 与上面浏览器实测一致。npm publish 和 SLSA v1 声明均指向同一 tarball 摘要；SLSA 记录对应发布标签、提交和工作流。
+- 日常 `web` profile 已从 `0.18.14` 升至 `0.18.15`。已安装客户端的 SHA-256 与 registry 一致，profile 补丁逐字节不变，有效配置列出了插件。发布核对复用既有浏览器验收，没有重新运行宿主门禁。
+- 原始发布核对结果：[evidence/release-0.18.15.json](evidence/release-0.18.15.json)。

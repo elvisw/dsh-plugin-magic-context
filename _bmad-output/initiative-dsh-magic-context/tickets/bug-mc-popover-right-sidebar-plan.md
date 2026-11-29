@@ -3,7 +3,7 @@ title: "修复右侧栏打开时 MC 浮窗越界"
 type: bugfix
 ticket: 42
 created: '2026-11-29'
-status: built
+status: done
 baseline_revision: '97450f41c6446d2cd6e218eb368428a262d7d8a6'
 route: oneshot
 route_source: auto
@@ -51,3 +51,7 @@ lenses_ran: [quick]
 
 - 独立 Quick 只读评审核对了定位、焦点、隔离安装和客户端字节，未发现产品缺陷或验收阻断项，无延后项。
 - 评审指出实施计划快照的进度落后于验收结果；当前计划已补齐任务勾选、验收证据与状态。收尾直接复核现有浏览器原始数据，并确认其客户端指纹与当前源码及构建输出一致。
+
+## 发布
+
+- 已随 `@elvisw/dsh-magic-context@0.18.15` 发布。registry 与日常 `web` profile 的客户端均与隔离宿主实测字节一致；详见[发布证据](../acceptance-windows-dsh-t42-popover-sidebar/evidence/release-0.18.15.json)。
