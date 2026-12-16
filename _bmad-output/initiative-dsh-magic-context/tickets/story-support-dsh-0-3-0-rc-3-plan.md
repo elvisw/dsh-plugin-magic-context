@@ -65,3 +65,7 @@ context: []
 - 2026-12-16：评审证据核对：`@deepseek-ai/dsh-api-settings-controller` 的 `models/catalog` 契约、`dsh-client-connection` 的 `/api/models/catalog` 请求路径、`dsh-tools` 导出集合已在全局宿主 0.3.0-rc.3 中确认；Windows 隔离 gate、pnpm/profile bootstrap 与 0.3 Web 设置入口选择器随后已实施实测（结果见下）。
 - 2026-12-16：独立 diff review（`deepseek-v4.1-flash`）结论 NEEDS CHANGES：发现旧命名空间请求在途时新 `models` attach 未重载、effect 清理后 `attachedRank` 未重置两个产品缺陷，以及若干非阻断卫生项。已修复：为目录加载引入 generation token 使旧响应失效并重载新命名空间，cleanup 时重置 attach 状态并释放旧订阅；补充在途升级与 effect 释放重挂回归测试；清理未用测试 import 与 `tests/helpers/tools.ts` 类型；文档范围补 `CONTRIBUTING.md` 英文前提并同步 covers。修复后重跑 `typecheck`、全量 `npm test`（85 files / 1066 tests）、`check:i18n`、`build` 均通过；产品字节冻结后再打包与跑隔离 gate。
 - 2026-12-16：隔离 Windows Web gate 通过：`@deepseek-ai/dsh@0.3.0-rc.3` + 本地候选 tarball（4,075,691 bytes，SHA-256 `a0d4f8ee...`），Windows `web` profile `t44`，Node v26.15.0，隔离根 `dsh-mc-t44-v5z3d152`。设置页 Magic Context 区块可见、`POST /api/models/catalog` 返回 200、浏览器客户端字节与候选一致；证据与边界见[验收报告](../acceptance-windows-dsh-t44-0-3-0-rc-3/acceptance-report.md)。首次预检因 corepack pnpm shim 在 `pnpm-config` 失败，改为优先独立 `pnpm.cmd` 后新根通过。未改动产品字节。
+
+## 发布
+
+- 已随 `@elvisw/dsh-magic-context@0.18.16` 发布。registry tarball 与本地冻结候选一致，日常 `web` profile 已升级到 `0.18.16`；详见[发布证据](../acceptance-windows-dsh-t44-0-3-0-rc-3/evidence/release-0.18.16.json)。
