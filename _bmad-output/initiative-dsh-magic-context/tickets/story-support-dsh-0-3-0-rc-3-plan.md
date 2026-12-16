@@ -2,7 +2,7 @@
 title: "适配 DSH 0.3.0-rc.3"
 ticket: 44
 created: '2026-12-16'
-status: built
+status: done
 baseline_revision: '1e41757fcc90bd4b93fc7da08ca70eca2fb4b70b'
 route: full
 route_source: pinned

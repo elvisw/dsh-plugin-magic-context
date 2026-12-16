@@ -39,4 +39,4 @@
 - 回环模拟模型只用于让会话进入正常状态，不计入真实模型验收；未调用真实模型 API，凭据仅使用哨兵值 `t44-not-a-real-key`。
 - 浏览器观察到的 `/api/models/catalog` 请求是宿主页面整体请求的汇总，不把每条请求单独归因到插件；插件调用新命名空间的路径由 `tests/client-pure.spec.ts` 的 Cordis 注入与回退用例覆盖。
 - gate 第一次预检在 `pnpm-config` 步骤中止：PATH 命中了 corepack shim 而当前 Node 版本没有激活 pnpm；已将 `run-host.py` 的选择顺序改为优先独立安装的 `pnpm.cmd`，未改产品字节，随后在全新隔离根 `dsh-mc-t44-v5z3d152` 复跑并通过。该预检失败根不作为验收证据。
-- 未提交、未推送、未打 tag、未发布 npm；日常 profile 未被修改。
+- 验收当时未提交、未推送、未打 tag、未发布 npm；验收后提交 `714dc5d` 已推送到 `origin/main`，CI run `49824647927` 在 Node 24.22.3 与 26.x 均通过；仍未打 tag 或发布 npm，日常 profile 未被修改。
