@@ -10,7 +10,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './helpers/session.ts'
 import { BASELINE_CLOSE, BASELINE_OPEN, estimateTokens, renderCompartment, type Compartment } from '../src/core/compartments.ts'
 import { messageCompositionOf, openStores } from '../src/index.ts'
 import { createTelemetryService, normalizeMessageComposition } from '../src/dsh/telemetry.ts'
@@ -340,7 +341,7 @@ describe('telemetry service', () => {
 
   it('classifies the live surface without double-counting the baseline', () => {
     const now = Date.now()
-    const session = Session.create(SessionId('mc-telemetry-composition'))
+    const session = createTestSession(SessionId('mc-telemetry-composition'))
     const baseline = `${BASELINE_OPEN}\n<compartment-delta>\n${'x'.repeat(400)}\n</compartment-delta>\n${BASELINE_CLOSE}\n\nhello user words`
     const userSeq = session.append('user/message', {
       id: 'u1',

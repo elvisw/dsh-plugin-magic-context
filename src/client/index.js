@@ -1205,20 +1205,26 @@ window.__ModuleLoader__.load({
     const MODEL_CATALOG_MAX_AGE_MS = 60_000
 
     /**
-     * One shared read of the host model catalog (`remote.session.modelCatalog()`) —
-     * the provider/model directory the composer's model picker renders from.
-     * The card reads it so the maintenance verify pin can be PICKED from the
-     * models the profile actually configured instead of typed from memory.
+     * One shared read of the host model catalog — the provider/model directory
+     * the composer's model picker renders from. DSH 0.3 moved the RPC to
+     * `remote.models.catalog()`; older declared shells expose the same payload
+     * as `remote.session.modelCatalog()`. The card reads it so the maintenance
+     * verify pin can be PICKED from the models the profile actually configured
+     * instead of typed from memory.
      *
      * Read-only and optional: a deployment whose client shell exposes no
-     * catalog (or no `remote.session` namespace) leaves the card on plain text
-     * inputs. Shape: `{ status, groups: [{ id, models: [{ id, name }] }], error }`.
+     * catalog (or no catalog namespace) leaves the card on plain text inputs.
+     * Shape: `{ status, groups: [{ id, models: [{ id, name }] }], error }`.
      */
     function createModelCatalog() {
       const listeners = new Set()
       let state = { status: 'idle', groups: [], error: null }
-      let remoteCtx
-      let inflight
+      let requestCatalog = null
+      let inflight = null
+      let generation = 0
+      let detachSubscriptions = null
+      let attachedRank = 0
+      let attachmentSeq = 0
       /** When the current directory was last read successfully. */
       let loadedAt = 0
 
@@ -1237,51 +1243,59 @@ window.__ModuleLoader__.load({
       }
 
       const load = () => {
-        if (remoteCtx === undefined
-          || remoteCtx.remote === undefined
-          || remoteCtx.remote.session === undefined
-          || typeof remoteCtx.remote.session.modelCatalog !== 'function') {
-          return Promise.resolve()
-        }
-        if (inflight !== undefined) return inflight
+        const request = requestCatalog
+        if (typeof request !== 'function') return Promise.resolve()
+        if (inflight !== null) return inflight.promise
         if (state.status === 'ready') return Promise.resolve()
+        const token = { generation, promise: null }
         set({ status: 'loading', groups: state.groups, error: null })
-        inflight = Promise.resolve(remoteCtx.remote.session.modelCatalog()).then(
-          (response) => {
-            if (response === null || typeof response !== 'object' || response.ok !== true) {
-              const detail = response !== null && typeof response === 'object' && response.error !== undefined
-                && typeof response.error === 'object' && typeof response.error.message === 'string'
-                ? response.error.message
-                : 'model catalog unavailable'
-              set({ status: 'error', groups: [], error: detail })
-              return
-            }
-            const groups = []
-            for (const group of response.value.groups ?? []) {
-              if (group === null || typeof group !== 'object') continue
-              if (typeof group.id !== 'string' || group.id === '') continue
-              const models = []
-              for (const model of group.models ?? []) {
-                if (model === null || typeof model !== 'object') continue
-                if (typeof model.id !== 'string' || model.id === '') continue
-                models.push({
-                  id: model.id,
-                  name: typeof model.name === 'string' && model.name !== '' ? model.name : model.id,
-                  reasoning: normalizeModelReasoning(model.reasoning),
-                })
+        token.promise = Promise.resolve()
+          .then(() => request())
+          .then(
+            (response) => {
+              if (token.generation !== generation) return
+              if (response === null || typeof response !== 'object' || response.ok !== true) {
+                const detail = response !== null && typeof response === 'object' && response.error !== undefined
+                  && typeof response.error === 'object' && typeof response.error.message === 'string'
+                  ? response.error.message
+                  : 'model catalog unavailable'
+                set({ status: 'error', groups: [], error: detail })
+                return
               }
-              groups.push({ id: group.id, models })
-            }
-            loadedAt = Date.now()
-            set({ status: 'ready', groups, error: null })
-          },
-          (error) => {
-            set({ status: 'error', groups: [], error: error instanceof Error ? error.message : String(error) })
-          },
-        ).finally(() => {
-          inflight = undefined
-        })
-        return inflight
+              const value = response.value
+              if (value === null || typeof value !== 'object') {
+                set({ status: 'error', groups: [], error: 'model catalog unavailable' })
+                return
+              }
+              const groups = []
+              for (const group of Array.isArray(value.groups) ? value.groups : []) {
+                if (group === null || typeof group !== 'object') continue
+                if (typeof group.id !== 'string' || group.id === '') continue
+                const models = []
+                for (const model of Array.isArray(group.models) ? group.models : []) {
+                  if (model === null || typeof model !== 'object') continue
+                  if (typeof model.id !== 'string' || model.id === '') continue
+                  models.push({
+                    id: model.id,
+                    name: typeof model.name === 'string' && model.name !== '' ? model.name : model.id,
+                    reasoning: normalizeModelReasoning(model.reasoning),
+                  })
+                }
+                groups.push({ id: group.id, models })
+              }
+              loadedAt = Date.now()
+              set({ status: 'ready', groups, error: null })
+            },
+            (error) => {
+              if (token.generation !== generation) return
+              set({ status: 'error', groups: [], error: error instanceof Error ? error.message : String(error) })
+            },
+          )
+          .finally(() => {
+            if (inflight === token) inflight = null
+          })
+        inflight = token
+        return token.promise
       }
 
       const refresh = () => {
@@ -1306,23 +1320,46 @@ window.__ModuleLoader__.load({
       }
 
       return {
-        /** Bind the client context that can reach `remote.session`. */
-        attach(context) {
-          remoteCtx = context
-          if (context.remote === undefined
+        /**
+         * Bind one already-injected remote namespace (`remote.models` or the
+         * legacy `remote.session`) to this catalog. A models namespace wins
+         * over the legacy one when both become available.
+         */
+        attach(context, api) {
+          if (context === undefined || context === null
+            || context.remote === undefined
             || typeof context.remote.$on !== 'function'
-            || context.remote.session === undefined) {
+            || api === undefined || api === null) {
             return
           }
-          context.effect(() => {
+          const isModels = typeof api.catalog === 'function'
+          const isLegacy = !isModels && typeof api.modelCatalog === 'function'
+          if (!isModels && !isLegacy) return
+          const nextRank = isModels ? 2 : 1
+          if (attachedRank >= nextRank) return
+          if (typeof detachSubscriptions === 'function') detachSubscriptions()
+          const attachment = ++attachmentSeq
+          const cleanup = context.effect(() => {
             const disposers = [
               context.remote.$on('llm/models-updated', () => refresh()),
               context.on('connection/reset', () => refresh()),
             ]
             return () => {
               for (const dispose of disposers) dispose()
+              if (attachment !== attachmentSeq) return
+              detachSubscriptions = null
+              attachedRank = 0
+              requestCatalog = null
+              generation += 1
+              inflight = null
             }
           }, 'magic-context: model catalog')
+          detachSubscriptions = typeof cleanup === 'function' ? cleanup : null
+          attachedRank = nextRank
+          requestCatalog = isModels ? () => api.catalog() : () => api.modelCatalog()
+          generation += 1
+          inflight = null
+          if (state.status === 'ready') set({ status: 'idle', groups: state.groups, error: null })
           load()
         },
         getSnapshot: () => state,
@@ -1335,6 +1372,20 @@ window.__ModuleLoader__.load({
         },
         load,
       }
+    }
+
+    /**
+     * Wire the model catalog to whichever remote namespace the shell offers.
+     * Two separate injections keep each callback on its injected namespace;
+     * the catalog itself prefers the new models namespace over the old one.
+     */
+    function attachModelCatalog(ctx, catalog) {
+      ctx.inject(['remote', 'remote.models'], (remoteCtx) => {
+        catalog.attach(remoteCtx, remoteCtx.remote.models)
+      })
+      ctx.inject(['remote', 'remote.session'], (remoteCtx) => {
+        catalog.attach(remoteCtx, remoteCtx.remote.session)
+      })
     }
 
     /**
@@ -5202,8 +5253,8 @@ window.__ModuleLoader__.load({
         }
       }, 'magic-context: telemetry badge')
 
-      // The model catalog is optional: without `remote.session` (or its
-      // `modelCatalog` RPC) the card stays on plain text for the verify pin.
+      // The model catalog is optional: without a remote catalog namespace the
+      // card stays on plain text for the verify pin.
       const catalog = createModelCatalog()
       // `remote.credentials` is optional; keep the card mounted when it is
       // absent and let the secret row explain the environment fallback.
@@ -5216,9 +5267,7 @@ window.__ModuleLoader__.load({
         }
         return () => { credentialsApi = undefined }
       })
-      ctx.inject(['remote', 'remote.session'], (remoteCtx) => {
-        catalog.attach(remoteCtx)
-      })
+      attachModelCatalog(ctx, catalog)
 
       ctx.inject(['configForms'], (settingsCtx) => {
         const scope = settingsCtx.configForms.get(CFG_NS)
@@ -5257,6 +5306,7 @@ window.__ModuleLoader__.load({
         recordCategories: RECORD_CATEGORIES,
         /** The verify-pin picker reads the host model catalog; pinned on node. */
         createModelCatalog,
+        attachModelCatalog,
         /** The pin-pair write semantics (pure; pinned by the client spec). */
         routePairOps,
         /** Settings copy + catalog-backed effort picker helpers. */

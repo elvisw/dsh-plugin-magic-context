@@ -7,7 +7,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { Session, default as SessionStore } from '@deepseek-ai/dsh-session-store'
+import { Context } from '@deepseek-ai/cordis'
+import { MemorySessionDataService, createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { ToolCallId, createAssistantMessage, createToolResultMessage } from '@deepseek-ai/dsh-llm'
 import { openStores } from '../src/index.ts'
 import type { AdapterStores } from '../src/core/stores.ts'
@@ -43,9 +46,13 @@ function draft() {
   }
 }
 
-function context(): { dataDir: string; stores: AdapterStores; session: Session } {
+async function context(): Promise<{ dataDir: string; stores: AdapterStores; session: Session }> {
   const dataDir = mkdtempSync(join(tmpdir(), 'mc-wrapup-pre-'))
-  return { dataDir, stores: openStores(dataDir), session: Session.create(SessionId('s1')) }
+  const host = new Context()
+  await host.plugin(MemorySessionDataService)
+  await host.plugin(SessionStore)
+  const session = await createLiveSession(host, { id: SessionId('s1') }) as Session
+  return { dataDir, stores: openStores(dataDir), session }
 }
 
 function dispose(context: { dataDir: string; stores: AdapterStores }): void {
@@ -139,7 +146,7 @@ function deps(
 
 describe('/ctx-wrapup pre-step pass', () => {
   it('queues, runs one manual historian, publishes and records the wrapup pass row', async () => {
-    const ctx = context()
+    const ctx = await context()
     try {
       for (let index = 0; index < 6; index += 1) appendUser(ctx.session, `message ${String(index + 1)}`)
       ctx.session.append('request/context', {
@@ -188,7 +195,7 @@ describe('/ctx-wrapup pre-step pass', () => {
   })
 
   it('adopts a stored compartment only when its covered span matches the pending plan', async () => {
-    const ctx = context()
+    const ctx = await context()
     try {
       for (let index = 0; index < 6; index += 1) appendUser(ctx.session, `adopt ${String(index + 1)}`)
       ctx.session.append('request/context', {
@@ -239,7 +246,7 @@ describe('/ctx-wrapup pre-step pass', () => {
   })
 
   it('does not adopt an unrelated compartment with a different span', async () => {
-    const ctx = context()
+    const ctx = await context()
     try {
       for (let index = 0; index < 6; index += 1) appendUser(ctx.session, `unrelated ${String(index + 1)}`)
       ctx.session.append('request/context', {
@@ -278,7 +285,7 @@ describe('/ctx-wrapup pre-step pass', () => {
   })
 
   it('persists attempts and stops a marker that exceeded the cap without calling the model', async () => {
-    const ctx = context()
+    const ctx = await context()
     try {
       for (let index = 0; index < 5; index += 1) appendUser(ctx.session, `cap ${String(index + 1)}`)
       writeWrapupMarker(ctx.stores, 's1', {
@@ -304,7 +311,7 @@ describe('/ctx-wrapup pre-step pass', () => {
   })
 
   it('lands pending drops before the manual historian plans its span', async () => {
-    const ctx = context()
+    const ctx = await context()
     try {
       for (let index = 0; index < 3; index += 1) appendUser(ctx.session, `before ${String(index + 1)}`)
       appendToolPair(ctx.session)
@@ -337,7 +344,7 @@ describe('/ctx-wrapup pre-step pass', () => {
   })
 
   it('does not start an automatic historian after the manual run fails', async () => {
-    const ctx = context()
+    const ctx = await context()
     try {
       for (let index = 0; index < 6; index += 1) appendUser(ctx.session, `fail ${String(index + 1)}`)
       ctx.session.append('request/context', {

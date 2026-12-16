@@ -5,7 +5,9 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { MemorySessionDataService, createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -381,6 +383,7 @@ describe('registerCtxRecompCommand', () => {
     // function handler, string input hint) and drops a rejected one silently behind
     // a log line — so the only proof that the command exists is the real service.
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(CommandRuntime)
     const dataDir = tempDir('mc-recomp-mount-')
@@ -393,7 +396,7 @@ describe('registerCtxRecompCommand', () => {
         llm: {} as never,
         route: { provider: 'test', model: 'test' },
       })
-      const session = ctx.sessions.create(SessionId('recomp-mount'))
+      const session = await createLiveSession(ctx, { id: SessionId('recomp-mount') })
       const agent = { id: session.id, session }
       expect(ctx.commands.find(agent, 'ctx-recomp')?.description).toContain('re-digest')
       expect(ctx.commands.list(agent).map(entry => entry.name)).toContain('ctx-recomp')

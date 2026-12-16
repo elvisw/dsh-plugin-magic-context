@@ -14,8 +14,10 @@
 
 ## 安装
 
-需要 Node ≥ 22.19。`engines.dsh` 接受 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
-`0.2.1-rc.1`、`0.2.2-rc.1` 和 `0.2.2-rc.5`。其中 `0.2.2-rc.5` 只在 Windows 的 `web` profile 上验证过。
+插件运行需要 Node ≥ 22.19；DSH `0.3.0-rc.3` 宿主本身需要 Node `^24.22.3` 或 `>=26.13.1`。
+`engines.dsh` 接受 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+`0.2.1-rc.1`、`0.2.2-rc.1`、`0.2.2-rc.5` 和 `0.3.0-rc.3`。本次 `0.3.0-rc.3` 只在 Windows 的
+`web` profile 上验证过；旧版本条目继续保留声明。
 设置页和遥测徽标需要 Web 或桌面界面；dsh-go 用户见 [Android](#android)。
 
 ```bash

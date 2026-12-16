@@ -179,9 +179,16 @@ const fakeCtx = {
   slots: { inject: (_seat, fn) => fn(), register: (options, component) => { registrations.push({ options, component }); return () => {} } },
   inject: (deps, fn) => fn({
     effect: (inner) => inner(),
+    on: () => () => {},
+    remote: {
+      models: { catalog: () => Promise.resolve({ ok: true, value: { groups: [] } }) },
+      session: { modelCatalog: () => Promise.resolve({ ok: true, value: { groups: [] } }) },
+      $on: () => () => {},
+      credentials: undefined,
+    },
     configForms: {
       get: () => ({ subscribe: () => () => {}, getSnapshot: () => ({}) }),
-      whileServed: (_ns, fn) => { fn(); return () => {} },
+      whileServed: (_ns, callback) => { callback(); return () => {} },
     },
   }),
 }

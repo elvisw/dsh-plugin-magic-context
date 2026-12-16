@@ -12,10 +12,10 @@
 
 | 项目 | 要求 |
 |---|---|
-| Node.js | **>= 22.19**（依赖内建的 `node:sqlite`，无原生模块；CI 覆盖 22.x 与 24.x） |
+| Node.js | 插件运行 **>= 22.19**（依赖内建的 `node:sqlite`，无原生模块）；开发/测试与 DSH 0.3 依赖使用 **24.22.3** 与 **26.x**（宿主 0.3 要求 `^24.22.3 \|\| >=26.13.1`） |
 | 包管理器 | **npm**（`package-lock.json` 是唯一权威锁文件） |
 | 操作系统 | Windows / macOS / Linux 均可；仓库用 `.gitattributes` 统一为 LF（`.bat` 为 CRLF） |
-| DSH | 宿主为 DeepSeek Harness 0.2.x；`@deepseek-ai/*` 以精确版本钉在 `devDependencies` |
+| DSH | 宿主为 DeepSeek Harness 0.2.x / `0.3.0-rc.3`；`@deepseek-ai/*` 以精确版本钉在 `devDependencies` |
 
 ## 准备
 
@@ -41,7 +41,7 @@ npm install
 | `npm run gate` | 完整本地闸门：typecheck + suite + build + acceptance + 记忆审计 + records |
 
 提交 PR 前至少要跑 `npm run gate`（或等价的四步：`typecheck`、`test`、`build`、`check:i18n`）。
-CI 在 `ubuntu-latest` 上跑 Node 22.x / 24.x 两档，步骤与上表一致。
+CI 在 `ubuntu-latest` 上跑 Node 24.22.3 / 26.x 两档，步骤与上表一致。
 
 ## 代码约定
 
@@ -119,8 +119,7 @@ chore(deps): 升级 vitest
 
 Short version — the Chinese section above is authoritative.
 
-- **Prerequisites**: Node.js >= 22.19 (built-in `node:sqlite`; no native modules), **npm**
-  (`package-lock.json` is canonical), DSH 0.2.x.
+- **Prerequisites**: Node.js >= 22.19 for the plugin runtime (built-in `node:sqlite`; no native modules); development and tests use Node 24.22.3 / 26.x for the DSH 0.3 dependencies (`^24.22.3 || >=26.13.1`), **npm** (`package-lock.json` is canonical), DSH 0.2.x / `0.3.0-rc.3`.
 - **Setup**: `git clone … && npm install`. Do not regenerate the lockfile with pnpm/yarn.
 - **Commands**: `npm run typecheck`, `npm test` (the full Vitest suite),
   `npm run build`, `npm run check:i18n`, and `npm run gate` for the full local gate.

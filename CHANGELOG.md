@@ -7,6 +7,15 @@
 原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
+## [Unreleased]
+
+### Changed
+
+- 适配 DSH `0.3.0-rc.3`：`engines.dsh` 追加精确 `0.3.0-rc.3`，保留 `0.2.1-rc.1`、`0.2.2-rc.1` 与
+  `0.2.2-rc.5`。设置页的模型目录读取优先使用 0.3 的 `remote.models.catalog()`，旧
+  `remote.session.modelCatalog()` 仍保留回退；测试依赖与夹具迁移到宿主 0.3 API。当前只在
+  Windows `web` profile 验证过 `0.3.0-rc.3`，其他宿主与旧版本未重新实测。
+
 ## [0.18.15] - 2026-11-29
 
 ### Fixed

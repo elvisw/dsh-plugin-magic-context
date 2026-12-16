@@ -56,7 +56,7 @@ const api = factory((name) => {
     dictionaryKeys: () => { zh: string[]; en: string[] }
     dictionaries: { zh: Record<string, string>; en: Record<string, string> }
     createModelCatalog: () => {
-      attach: (context: unknown) => void
+      attach: (context: unknown, api?: unknown) => void
       getSnapshot: () => {
         status: string
         groups: Array<{
@@ -68,6 +68,7 @@ const api = factory((name) => {
       subscribe: (listener: () => void) => () => void
       load: () => Promise<void>
     }
+    attachModelCatalog: (ctx: unknown, catalog: unknown) => void
     routePairOps: (
       providerText: string,
       modelText: string,
@@ -433,10 +434,11 @@ describe('countRecentErrors — the pill answers "is anything wrong NOW"', () =>
 
 /**
  * The maintenance verify picker reads the host model catalog
- * (`remote.session.modelCatalog()`) — the only durable source of the
- * provider/model pairs the profile configured. Two failure modes are pinned:
- * a broken catalog must leave the fields usable (plain text), and a missing
- * catalog RPC must never throw on the card.
+ * (`remote.models.catalog()` on DSH 0.3, legacy `remote.session.modelCatalog()`
+ * on older declared shells) — the only durable source of the
+ * provider/model pairs the profile configured. Pinned failure modes: a broken
+ * catalog must leave the fields usable (plain text), a missing catalog RPC must
+ * never throw on the card, and the legacy namespace remains a fallback.
  */
 describe('createModelCatalog — the verify-pin picker source', () => {
   const READY = {
@@ -454,20 +456,27 @@ describe('createModelCatalog — the verify-pin picker source', () => {
   }
   interface StubContext {
     remote: {
-      session: { modelCatalog: () => Promise<unknown> }
+      models?: { catalog: () => Promise<unknown> }
+      session?: { modelCatalog: () => Promise<unknown> }
       $on: (event: string, handler: () => void) => () => void
     }
     on: (event: string, handler: () => void) => () => void
     effect: (factory: () => () => void) => () => void
+    disposeEffect: () => void
     fire: (event: string) => void
     calls: () => number
   }
-  const stubContext = (responses: unknown[]): StubContext => {
+  const stubContext = (responses: unknown[], kind: 'models' | 'session' = 'models'): StubContext => {
     let calls = 0
     const handlers = new Map<string, () => void>()
+    const disposers: Array<() => void> = []
+    const request = () => Promise.resolve(responses[Math.min(calls++, responses.length - 1)])
+    const api = kind === 'session'
+      ? { session: { modelCatalog: request } }
+      : { models: { catalog: request } }
     return {
       remote: {
-        session: { modelCatalog: () => Promise.resolve(responses[Math.min(calls++, responses.length - 1)]) },
+        ...api,
         $on: (event, handler) => {
           handlers.set(event, handler)
           return () => { handlers.delete(event) }
@@ -477,16 +486,32 @@ describe('createModelCatalog — the verify-pin picker source', () => {
         handlers.set('ctx:' + event, handler)
         return () => { handlers.delete('ctx:' + event) }
       },
-      effect: (factory) => factory(),
+      effect: (factory) => {
+        const inner = factory()
+        let disposed = false
+        const dispose = () => {
+          if (disposed) return
+          disposed = true
+          inner()
+        }
+        disposers.push(dispose)
+        return dispose
+      },
+      disposeEffect: () => {
+        while (disposers.length > 0) disposers.shift()?.()
+      },
       fire: (event) => { handlers.get(event)?.() },
       calls: () => calls,
     }
   }
   const catalogFrom = () => api.__diagnostics.createModelCatalog()
+  const attachStub = (catalog: ReturnType<typeof catalogFrom>, context: StubContext) => {
+    catalog.attach(context, context.remote.models ?? context.remote.session)
+  }
 
   it('loads the configured providers and models in host order', async () => {
     const catalog = catalogFrom()
-    catalog.attach(stubContext([READY]))
+    attachStub(catalog, stubContext([READY]))
     await settle()
     const state = catalog.getSnapshot()
     expect(state.status).toBe('ready')
@@ -498,7 +523,7 @@ describe('createModelCatalog — the verify-pin picker source', () => {
 
   it('keeps each model reasoning metadata, dropping malformed rows', async () => {
     const catalog = catalogFrom()
-    catalog.attach(stubContext([{
+    attachStub(catalog, stubContext([{
       ok: true,
       value: {
         groups: [{
@@ -522,7 +547,7 @@ describe('createModelCatalog — the verify-pin picker source', () => {
 
   it('keeps the fields usable when the host answers with an error', async () => {
     const catalog = catalogFrom()
-    catalog.attach(stubContext([{ ok: false, error: { message: 'catalog unavailable' } }]))
+    attachStub(catalog, stubContext([{ ok: false, error: { message: 'catalog unavailable' } }]))
     await settle()
     const state = catalog.getSnapshot()
     expect(state.status).toBe('error')
@@ -545,7 +570,7 @@ describe('createModelCatalog — the verify-pin picker source', () => {
     const catalog = catalogFrom()
     let notifications = 0
     const off = catalog.subscribe(() => { notifications += 1 })
-    catalog.attach(context)
+    attachStub(catalog, context)
     await settle()
     expect(catalog.getSnapshot().groups[0]?.id).toBe('corp-a')
     context.fire('llm/models-updated')
@@ -558,7 +583,7 @@ describe('createModelCatalog — the verify-pin picker source', () => {
 
   it('treats a malformed catalog as empty, never as a crash', async () => {
     const catalog = catalogFrom()
-    catalog.attach(stubContext([{
+    attachStub(catalog, stubContext([{
       ok: true,
       value: {
         groups: [
@@ -574,6 +599,113 @@ describe('createModelCatalog — the verify-pin picker source', () => {
     expect(state.status).toBe('ready')
     expect(state.groups.map((group) => group.id)).toEqual(['x'])
     expect(state.groups[0]?.models.map((model) => model.id)).toEqual(['ok-model'])
+  })
+
+  it('treats a non-object catalog value as an error, never a crash', async () => {
+    const catalog = catalogFrom()
+    attachStub(catalog, stubContext([{ ok: true, value: null }]))
+    await settle()
+    expect(catalog.getSnapshot().status).toBe('error')
+    expect(catalog.getSnapshot().error).toBe('model catalog unavailable')
+  })
+
+  it('uses the legacy session namespace when models is absent', async () => {
+    const catalog = catalogFrom()
+    attachStub(catalog, stubContext([READY], 'session'))
+    await settle()
+    expect(catalog.getSnapshot().status).toBe('ready')
+    expect(catalog.getSnapshot().groups.map((group) => group.id)).toEqual(['corp-a', 'corp-b'])
+  })
+
+  it('prefers the models namespace when it arrives after the legacy one', async () => {
+    const legacy = stubContext([READY], 'session')
+    const modern = stubContext([{
+      ok: true,
+      value: { groups: [{ id: 'modern', models: [{ id: 'm', name: 'M' }] }] },
+    }])
+    const catalog = catalogFrom()
+    attachStub(catalog, legacy)
+    await settle()
+    expect(catalog.getSnapshot().groups[0]?.id).toBe('corp-a')
+    attachStub(catalog, modern)
+    await settle()
+    expect(catalog.getSnapshot().groups[0]?.id).toBe('modern')
+    expect(legacy.calls()).toBe(1)
+    expect(modern.calls()).toBe(1)
+  })
+
+  it('reloads with models when it arrives while the legacy request is in flight', async () => {
+    let resolveLegacy
+    const pending = new Promise((resolve) => { resolveLegacy = resolve })
+    const legacy = stubContext([pending], 'session')
+    const modern = stubContext([{ ok: true, value: { groups: [{ id: 'modern', models: [] }] } }])
+    const catalog = catalogFrom()
+    attachStub(catalog, legacy)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(legacy.calls()).toBe(1)
+    attachStub(catalog, modern)
+    await settle()
+    expect(modern.calls()).toBe(1)
+    expect(catalog.getSnapshot().groups.map((group) => group.id)).toEqual(['modern'])
+    resolveLegacy(READY)
+    await settle()
+    expect(catalog.getSnapshot().groups.map((group) => group.id)).toEqual(['modern'])
+    expect(modern.calls()).toBe(1)
+  })
+
+  it('reattaches after the effect is disposed', async () => {
+    const first = stubContext([READY], 'models')
+    const catalog = catalogFrom()
+    attachStub(catalog, first)
+    await settle()
+    expect(first.calls()).toBe(1)
+    first.disposeEffect()
+    const second = stubContext([{ ok: true, value: { groups: [{ id: 'second', models: [] }] } }], 'models')
+    attachStub(catalog, second)
+    await settle()
+    expect(second.calls()).toBe(1)
+    expect(catalog.getSnapshot().groups.map((group) => group.id)).toEqual(['second'])
+  })
+
+  it('binds each injected remote namespace separately without un-injected proxy reads', async () => {
+    const catalog = catalogFrom()
+    const callbacks = new Map<string, (ctx: unknown) => void>()
+    const injectCtx = {
+      inject: (deps: string[], callback: (ctx: unknown) => void) => {
+        callbacks.set(deps.join(','), callback)
+      },
+    }
+    api.__diagnostics.attachModelCatalog(injectCtx, catalog)
+    expect([...callbacks.keys()]).toEqual(['remote,remote.models', 'remote,remote.session'])
+    const called: string[] = []
+    const makeContext = (allowed: string[], remoteApi: Record<string, unknown>) => {
+      const remote = new Proxy(remoteApi, {
+        get(target, key, receiver) {
+          if (typeof key === 'string' && (key === 'models' || key === 'session') && !allowed.includes(key)) {
+            throw new Error(`un-injected remote.${key}`)
+          }
+          return Reflect.get(target, key, receiver)
+        },
+      })
+      return {
+        remote,
+        effect: (factory: () => () => void) => factory(),
+        on: () => () => {},
+      }
+    }
+    callbacks.get('remote,remote.models')!(makeContext(['models'], {
+      models: { catalog: () => { called.push('models'); return Promise.resolve({ ok: true, value: { groups: [] } }) } },
+      $on: () => () => {},
+    }))
+    await settle()
+    expect(called).toEqual(['models'])
+    callbacks.get('remote,remote.session')!(makeContext(['session'], {
+      session: { modelCatalog: () => { called.push('session'); return Promise.resolve({ ok: true, value: { groups: [] } }) } },
+      $on: () => () => {},
+    }))
+    await settle()
+    expect(called).toEqual(['models'])
   })
 })
 

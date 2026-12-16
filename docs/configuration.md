@@ -12,7 +12,7 @@ bundle 自带配置只有一行 `registerCompactionEngine: false`，其余全部
 
 ## 压缩接管
 
-> **只适用于 flat/headless。** 在 DSH 0.2.2-rc.1 里，Web 与桌面端的 agent 跑在各自的 agent preset 内，每个 preset 自己挂载 `compaction` group。profile patch 顶层的 `compaction-basic` 行替换不到 preset 里的引擎。所以这个开关对 Web 和桌面端无效，而且必须先停用该组合的根 `compaction-basic` 行才会生效。上游 0.11.2 的两行接管方案有同样的限制，已反馈到 [上游 issue #16](https://github.com/wk544863858/dsh-plugin-magic-context/issues/16)。
+> **只适用于 flat/headless。** 在 DSH 0.2.2-rc.1 与 0.3.0-rc.3 里，Web 与桌面端的 agent 跑在各自的 agent preset 内，每个 preset 自己挂载 `compaction` group。profile patch 顶层的 `compaction-basic` 行替换不到 preset 里的引擎。所以这个开关对 Web 和桌面端无效，而且必须先停用该组合的根 `compaction-basic` 行才会生效。上游 0.11.2 的两行接管方案有同样的限制，已反馈到 [上游 issue #16](https://github.com/wk544863858/dsh-plugin-magic-context/issues/16)。
 
 没有 preset 自有压缩引擎的 flat/headless profile 可以这样接：
 
