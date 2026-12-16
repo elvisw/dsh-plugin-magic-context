@@ -2,16 +2,76 @@
 type: initiative
 title: dsh-magic-context
 parent: none
+status: in-progress
+sources:
+  - _bmad-output/initiative-dsh-magic-context/research-context-lifecycle/research-context-lifecycle.md
+  - _bmad-output/initiative-dsh-magic-context/research-context-plugin-landscape/research-context-plugin-landscape.md
+companions: []
 ---
 
 # dsh-magic-context
+
+## Description
+
+Magic Context 在 DeepSeek Harness 上的移植与持续维护：为 DSH 会话提供上下文回收、原文恢复、持久记忆、历史摘要、设置与遥测，并覆盖声明支持的主机版本与 dsh-go Android 原生界面。
+
+## Outcome
+
+DSH 用户能够在不破坏原始历史的前提下回收早期工具输出，并按稳定引用恢复原文，同时在同一插件中配置、观测和管理记忆与摘要；维护者能够以可复核的隔离宿主证据发布兼容版本。
+
+## OKRs
+
+未设定需冻结的量化 OKR；交付以 `Done when` 的可验证门禁为准。
+
+## Capabilities
+
+| 能力域 | 交付内容 | 现有票据与证据 |
+| --- | --- | --- |
+| 可逆回收与恢复 | `ctx_reduce` 排队缩减；`ctx_expand` 按持久化 tag、事件范围或 message 返回原始内容，旧 tag 保持 no-op | T1–T3、T12；`tickets/recovery-contract.md` |
+| 自动回收与手动运维 | 压力带回收与安全降级；`/ctx-flush` 强制落地 pending；`/ctx-wrapup` 压缩当前活跃历史 | T4、T11、T22 |
+| 持久记忆与检索 | 跨会话项目记忆；FTS 与本地/远程向量混合检索；显式向量重建与 target-space 迁移；凭据库托管远程嵌入密钥 | T8、T19–T20、T24、T31、T37–T41 |
+| Historian 与可观测性 | 分层历史摘要、reasoning effort、遥测视图与会话浮窗；中文为发布阻断 locale 的设置页 | T9、T13、T17–T18、T21、T42 |
+| 宿主兼容与发布 | 独立包身份、DSH 0.2.2-rc.5 与 0.3.0-rc.3 适配、隔离宿主验收、SLSA provenance 发布与文档同步 | T6–T7、T15–T16、T26–T30、T35–T36、T43–T44 |
+| dsh-go Android | 原生遥测/嵌入控制、凭据密钥入口、本地向量端到端验收、上下文组成环图 | T23–T25、T32；T33 blocked |
+
+## Invariants
+
+- **INV-1 — 原始历史保留:** The plugin shall preserve original events and raw tool content when reclaiming visible context.
+- **INV-2 — 原文可核对:** The plugin shall return persisted raw content rather than summaries or tool reruns.
+- **INV-3 — 引用与配对稳定:** The plugin shall preserve tool call-result pairing and stable tag or event identities during reclaim and restore.
+- **INV-4 — 证据边界诚实:** The plugin documentation shall claim only host versions and limits supported by tests or isolated host gates.
+- **INV-5 — 向量空间隔离:** The plugin shall fall back to FTS on remote embedding failure without using vectors from another embedding space.
+
+## Done when
+
+- 两份固定提交研究已被采纳为 `sources`；`tickets.py status` 报告 `has_spec: true` 且 `unadopted_runs` 为空，历史草案已在 `archive/` 明确归档。
+- `npm test`、typecheck、i18n 检查和 build 在声明支持的 Node 矩阵上通过；隔离 DSH `web` profile 验收记录覆盖当前发布候选。
+- 恢复契约（含 Historian 后原始恢复、`/ctx-flush`、`/ctx-wrapup`）的单元与隔离宿主证据与 `tickets/recovery-contract.md` 一致。
+- 发布产物与 registry tarball 字节一致，provenance 指向该产物；README/CHANGELOG 与声明的主机版本、限制和中文设置文案同步。
+- 受阻的 T33 完成或经用户确认 dropped 后，看板无未处理的 in-progress/blocked 票。
+
+## Boundaries
+
+- 非目标：从零重写 Magic Context 核心；本插件沿用上游设计与资产并选择性吸收修复。
+- 非目标：承诺未验证的 DSH 版本、模型、操作系统或 dsh-go iOS；首期 dsh-go 范围仅 Android 本机引擎。
+- 非目标：在 Web/Desktop 绕过宿主 preset 隔离接管 `compaction-basic`；该限制保持明确文档化，压缩开关只对 flat/headless 生效。
+- 非目标：把摘要或工具重跑当作原文恢复，或承诺任意二进制/图片附件的字节级还原。
+- 非目标：默认修改日常 DSH 安装或会话数据；验收必须使用隔离 profile。
+
+## References
+
+- research — [DSH 与 Magic Context 上下文生命周期源码研究](research-context-lifecycle/research-context-lifecycle.md)（固定提交源码证据，`sources`）
+- research — [上下文插件竞品与开发价值评估](research-context-plugin-landscape/research-context-plugin-landscape.md)（竞品与路线研究，`sources`）
+- contract — [恢复契约](tickets/recovery-contract.md)
+- archive — [DSH Magic Context 产品需求草案（归档）](archive/prd-dsh-magic-context/prd-dsh-magic-context.md)
+- archive — [Magic Context Settings Redesign（归档）](archive/ux-settings-redesign/ux-settings-redesign.md)
 
 ## 2026-11-10 研究输入与当前边界
 
 - [竞品研究与后续补充](research-context-plugin-landscape/research-context-plugin-landscape.md)：不建议从零重做完整插件，优先验证现成方案和贡献差距。
 - [Windows真实DSH隔离验收](acceptance-windows-dsh-2026-11-09/acceptance-report.md)：插件`dsh-plugin-magic-context@0.11.1`、宿主`0.2.2-rc.1`的基础回收/恢复和重启等场景通过，但现有原位恢复路径有requeue缺陷，Historian后旧tag入口不可达；不是完整产品验收通过。
 - 上游反馈：[#13](https://github.com/wk544863858/dsh-plugin-magic-context/issues/13)区分现有原位恢复缺陷与“原文作为新工具结果返回”的优先建议；[#14](https://github.com/wk544863858/dsh-plugin-magic-context/issues/14)建议摘要后独立检索原文，不强求旧tag或撤销摘要。已提交不等于作者接受或修复。
-- [现有PRD](prd-dsh-magic-context/prd-dsh-magic-context.md)仍是草案，仅补充研究输入和待重评说明。独立移植/贡献上游/受限fork的正式定位、恢复契约和MVP范围尚未重新定案；原有需求、上游版本基线及阶段0计划不因Issue建议自动变更。
+- [现有PRD](archive/prd-dsh-magic-context/prd-dsh-magic-context.md)仍是草案，仅补充研究输入和待重评说明。独立移植/贡献上游/受限fork的正式定位、恢复契约和MVP范围尚未重新定案；原有需求、上游版本基线及阶段0计划不因Issue建议自动变更。
 - 本次仅同步文档。未重跑模型实验，不改原始证据、测试脚本或产品代码，不新增实施授权。
 
 ## 2026-11-10 fork 轻量交接
@@ -47,3 +107,7 @@ parent: none
 - 2026-11-16 — T16（压缩接管范围）完成：`registerCompactionEngine` 明确为 flat/headless 根 seam；DSH Web/Desktop 的 agent preset 自带 compaction，设置提示、README、契约与源码注释统一说明该开关在 Web/Desktop 无效，并链接上游 issue #16；无运行时行为变更。报告：[压缩接管范围](acceptance-windows-dsh-2026-11-16-compaction-scope/acceptance-report.md)。上游 DSH feature request 已补充到 discussion #11127。
 - 2026-11-16 — dsh-go 移植调研与计划已落盘：[research-dsh-go-port-2026-11-16.md](research-dsh-go-port-2026-11-16.md)。结论：dsh-go 本机引擎是标准 DSH（Android Node 24.22.1 + DSH 0.2.2-rc.1；iOS NodeMobile 24.22.1），插件服务端可直接运行，原生 UI 需要 `dshGo` 清单；压缩接管仍受 preset 隔离限制。计划顺序为“先完成电脑版遥测 → 手机运行时 spike → 原生 UI”，当前不开工、不改 dsh-go 宿主、不新建仓库。该文档是静态调研，不是宿主验收。
 - Decision: 2026-11-17 — 用户要求启动 dsh-go 移植，并确定首期仅 Android、本机引擎；实际 App 为 1.1.0。电脑版遥测/远程嵌入已交付，进入 [T23 票面与计划草案](tickets/story-android-dsh-go-native-port.md)，同包实现原生遥测与向量控制，不修改宿主。用户明确要求停止将手机导航研究作为前置，回到 BMad 票面校验、确认、实施及最终一次真机验收；因此不另开运行时 spike 阻塞编码。此前静态研究不升级为运行通过，实际未覆盖项见 [启动依据](dsh-go-port/notes.md)。T23 尚未批准或开始实施；这不是发布授权。
+- Decision: 2026-12-17 — SPEC reconcile 采纳两份 complete research 为 `sources:`；`prd-dsh-magic-context` 与 `ux-settings-redesign` 两份 superseded draft 移至 `archive/`，不作为活跃 `sources:` 或 `companions:`。
+- Dropped: prd-dsh-magic-context（历史 PRD 草案，范围已被后续实现与 Decision 取代）
+- Dropped: ux-settings-redesign（旧设置页设计草案，后续 UI 变更已取代）
+- Decision: 2026-12-17 — 保持 entry 型遗留票树及任务级 `tickets.toml`，本 SPEC 为 initiative 级收口，不重建或改写已完成票据。

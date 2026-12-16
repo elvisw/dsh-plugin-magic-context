@@ -61,7 +61,7 @@
 - Issue 正文留档：[#13](acceptance-windows-dsh-2026-11-09/issue-requeue.md) · [#14](acceptance-windows-dsh-2026-11-09/issue-historian-recovery.md) · [#15](acceptance-windows-dsh-2026-11-09/issue-ctx-flush.md)
 - 竞品与跨 harness 研究：[research-context-plugin-landscape/](research-context-plugin-landscape/research-context-plugin-landscape.md)
 - 固定版本源码研究：[research-context-lifecycle/](research-context-lifecycle/research-context-lifecycle.md)
-- 需求与范围：[PRD 草案](prd-dsh-magic-context/prd-dsh-magic-context.md) · [initiative](initiative-dsh-magic-context.md)
+- 需求与范围：[PRD 草案](archive/prd-dsh-magic-context/prd-dsh-magic-context.md) · [initiative](initiative-dsh-magic-context.md)
 - 旧交接机制（历史）：[handoff-fork-development/](handoff-fork-development/handoff-fork-development.md)
 
 ## 7. 授权边界

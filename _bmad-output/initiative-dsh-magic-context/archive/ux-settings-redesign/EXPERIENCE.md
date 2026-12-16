@@ -3,8 +3,8 @@ name: Magic Context Settings Experience
 description: Experience contract for the host-native redesign of the Magic Context Settings card.
 status: draft
 sources:
-  - ../../../docs/dsh-plugin-settings-ui-contract.md
-  - ../../../README.zh-CN.md
+  - ../../../../docs/dsh-plugin-settings-ui-contract.md
+  - ../../../../README.zh-CN.md
 updated: 2026-11-17
 ---
 

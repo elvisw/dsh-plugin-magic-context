@@ -43,7 +43,7 @@ context: []
 - 不改服务端：路由仍只读已保存配置。
 - 不加第二个保存按钮，不加宿主 footer 的全局重置，不为撤销加确认框。
 - 本票不发版。
-- `_bmad-output/.../ux-settings-redesign/EXPERIENCE.md`、其 `review-notes.md` 与 0.18.11 的 CHANGELOG 条目记录的是已被取代的旧设计，不回改。
+- `_bmad-output/initiative-dsh-magic-context/archive/ux-settings-redesign/EXPERIENCE.md`、其 `review-notes.md` 与 0.18.11 的 CHANGELOG 条目记录的是已被取代的旧设计，不回改。
 
 ## Code Map
 

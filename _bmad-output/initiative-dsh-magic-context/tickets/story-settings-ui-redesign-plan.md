@@ -8,7 +8,7 @@ status: done
 
 Ticket: 21
 Story: `tickets/story-settings-ui-redesign.md`
-Design source: `_bmad-output/initiative-dsh-magic-context/ux-settings-redesign/`
+Design source: `_bmad-output/initiative-dsh-magic-context/archive/ux-settings-redesign/`
 
 ## 1. Scope lock
 

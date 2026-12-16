@@ -3,8 +3,8 @@ name: Magic Context Settings
 description: Host-native DSH Settings surface for Magic Context; a visual layer over the existing volatile config form. No new brand system.
 status: draft
 sources:
-  - ../../../docs/dsh-plugin-settings-ui-contract.md
-  - ../../../README.zh-CN.md
+  - ../../../../docs/dsh-plugin-settings-ui-contract.md
+  - ../../../../README.zh-CN.md
 updated: 2026-11-17
 colors:
   canvas: 'var(--dsw-alias-bg-layer-1)'

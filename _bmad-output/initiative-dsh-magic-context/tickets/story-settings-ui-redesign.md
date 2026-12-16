@@ -13,7 +13,7 @@ risk: medium
 # Settings UI redesign: sections, summary and host-native actions
 
 Status: ready-for-dev after the frozen UX design. This ticket implements the
-design in `_bmad-output/initiative-dsh-magic-context/ux-settings-redesign/`
+design in `_bmad-output/initiative-dsh-magic-context/archive/ux-settings-redesign/`
 (`DESIGN.md`, `EXPERIENCE.md`, `wireframes/settings-redesign.md`). It changes
 presentation and interaction only; the field set, defaults, validation,
 revision-fenced Save and config schema do not change.

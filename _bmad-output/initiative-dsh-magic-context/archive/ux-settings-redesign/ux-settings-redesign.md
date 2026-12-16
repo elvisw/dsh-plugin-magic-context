@@ -5,9 +5,9 @@ status: draft
 created: 2026-11-17
 updated: 2026-11-17
 sources:
-  - ../../../docs/dsh-plugin-settings-ui-contract.md
-  - ../../../README.zh-CN.md
-  - ../../../src/client/index.js
+  - ../../../../docs/dsh-plugin-settings-ui-contract.md
+  - ../../../../README.zh-CN.md
+  - ../../../../src/client/index.js
 ---
 
 # Magic Context Settings Redesign
