@@ -54,6 +54,12 @@
 - 宿主由 npm 在隔离前缀安装（npm 12 默认拦截了 4 个依赖安装脚本）；Web 验收所需路径通过，未声称覆盖被拦截脚本对应功能（例如终端 PTY）。
 - gate 第一次预检在 `dsh-mc-t45-jx8mln1v` 的安装阶段停止：PATH 优先解析到 nvm 的 `pnpm` shim，而当前 Node 版本未通过该 shim 安装 pnpm；已在 `run-host.py` 中把独立 `pnpm.cmd` 所在目录前置到隔离环境的 PATH，未改产品字节，随后在全新隔离根 `dsh-mc-t45-9qexir6j` 复跑并通过。该预检失败根不作为验收证据。
 
-## 发布状态
+## 正式发布
 
-本票未发布、未打 tag、未推送、未修改日常 `web` profile；候选 tarball 与工作树只用于本地验收。
+- T45 隔离 gate 在版本 bump 前的 `@elvisw/dsh-magic-context@0.18.16` 本地候选上完成；发布版本 `0.18.17` 仅增加版本号、发布文档与 CHANGELOG，运行时文件字节未变（registry tarball 的 `lib/client.js` SHA-256 仍为 `280f3fed482d834d8e40f26a563fc9da1db73e7ee98595fdac95150c76f47667`，`engines.dsh` 仍含精确 `0.3.0-rc.2`）。
+- 发布提交：`da44f017021802f3302cfe95343b7ff04f50048d`（`chore(release): 0.18.17`）；[CI run 50635510222](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/50635510222) 在 Node 24.22.3 / 26.x 均通过。
+- [`@elvisw/dsh-magic-context@0.18.17`](https://www.npmjs.com/package/@elvisw/dsh-magic-context/v/0.18.17) 已成为 npm `latest`；[Release run 50635612651](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/50635612651) 的 tag/registry guard、typecheck、test、build、i18n、pack inspect 与 OIDC publish 全部通过。
+- registry tarball 为 4,075,699 bytes、71 files，与本地 `npm pack` 产物 SHA-256 一致：`54ffbb13a5c6d9767b52ed97df2b80aa9b02c8d1ca5ea1c1c4609aae7ec7a68a`；integrity 为 `sha512-ZUj1SjKAEB9l5afzSbRiuvPYSHDL3gnxpUu6o6/c1Nedn+eD4ioRKK/y5Nqz+Z+yFGXmyIx6p2nQgR93PLkSeg==`。
+- `dist.attestations` 含 npm publish 与 SLSA v1 声明；声明 subject SHA-512 与 registry tarball 实际 SHA-512 一致，workflow 为 `.github/workflows/release.yml`，invocation 指向 run 50635612651。
+- 日常 `web` profile 已从 `0.18.16` 升级到 `0.18.17`；`cordis.patch.yml` SHA-256 未变，profile dependency 与安装版本均为 `0.18.17`，bundle 列表保留本插件，`--dump-config` 仍列出 `magic-context-dsh`。
+- 发布核对证据：[evidence/release-0.18.17.json](evidence/release-0.18.17.json)。

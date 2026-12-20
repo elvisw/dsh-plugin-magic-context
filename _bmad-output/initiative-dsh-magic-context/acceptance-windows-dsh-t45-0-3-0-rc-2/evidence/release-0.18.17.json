@@ -1,0 +1,36 @@
+{
+  "package": "@elvisw/dsh-magic-context@0.18.17",
+  "tag": "v0.18.17",
+  "commit": "da44f017021802f3302cfe95343b7ff04f50048d",
+  "ci": "https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/50635510222",
+  "releaseRun": "https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/50635612651",
+  "distTags": {
+    "bootstrap": "0.0.0-bootstrap.0",
+    "latest": "0.18.17"
+  },
+  "tarball": "https://registry.npmjs.org/@elvisw/dsh-magic-context/-/dsh-magic-context-0.18.17.tgz",
+  "tarballBytes": 4075699,
+  "tarballSha256": "54ffbb13a5c6d9767b52ed97df2b80aa9b02c8d1ca5ea1c1c4609aae7ec7a68a",
+  "integrity": "sha512-ZUj1SjKAEB9l5afzSbRiuvPYSHDL3gnxpUu6o6/c1Nedn+eD4ioRKK/y5Nqz+Z+yFGXmyIx6p2nQgR93PLkSeg==",
+  "membersMatchingLocalPack": 71,
+  "clientSha256": "280f3fed482d834d8e40f26a563fc9da1db73e7ee98595fdac95150c76f47667",
+  "provenance": {
+    "url": "https://registry.npmjs.org/-/npm/v1/attestations/@elvisw%2fdsh-magic-context@0.18.17",
+    "predicates": [
+      "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+      "https://slsa.dev/provenance/v1"
+    ],
+    "subjectSha512": "6548f54a3280101f65e5a7f349b462baf3d84870cbde09f1a54bbaa3afdcd4d79d9fe783e22a1128aff2e4dab3f99fb21465e6c88c7aa769d0811f773cb9127a",
+    "workflow": ".github/workflows/release.yml",
+    "invocation": "https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/50635612651/attempts/1"
+  },
+  "dailyWeb": {
+    "previousVersion": "0.18.16",
+    "installedVersion": "0.18.17",
+    "dependency": "0.18.17",
+    "clientSha256": "280f3fed482d834d8e40f26a563fc9da1db73e7ee98595fdac95150c76f47667",
+    "profilePatchUnchanged": true,
+    "bundleListed": true,
+    "effectiveConfigListsPlugin": true
+  }
+}

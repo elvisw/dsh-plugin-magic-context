@@ -2,7 +2,7 @@
 title: "适配 DSH 0.3.0-rc.2（dsh-go 内置宿主）"
 ticket: 45
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '70df46c0e3e4130e5d2fc4f92e55f30327efdcc0'
 route: full
 route_source: pinned
@@ -78,3 +78,7 @@ context: []
 - 2026-12-20：独立只读计划评审结论 NEEDS CHANGES（无 blocker）。已将 4 项 should fix 纳入计划：(1) gate 等待并断言回环回复 `Ready.`/`fixture.replied.is_set()`；(2) gate 断言安装后 `package.json` 与候选 tarball manifest 一致；(3) 文档范围补 `docs/dsh-plugin-settings-ui-contract.md` §5；(4) 被测宿主预安装也使用隔离环境并记录 `evidence/host-install.json`。同时采纳 optional 建议：固定 `engines.dsh` 顺序、补全 T44→T45 改名清单、报告保留请求归因/旧版本未重测 caveat、预检失败根不作为证据。
 - 2026-12-20：实施完成。`package.json`/`package-lock.json` 的 `engines.dsh` 固定为 `0.2.1-rc.1 || 0.2.2-rc.1 || 0.2.2-rc.5 || 0.3.0-rc.2 || 0.3.0-rc.3`，devDependencies 保持精确 `0.3.0-rc.3`；文档同步更新；`src/`/`lib/` 无 diff。独立 diff 评审发现 should fix「文档提前把 T45 写成已验证」及 optional 桌面端依据说明；随后最终 gate 通过并写入 `evidence/ui-gate.json`，报告 `acceptance-report.md` 落地并补充桌面端依据与 caveat。
 - 2026-12-20：最终检查全部通过：typecheck；85 files / 1066 tests；check:i18n ALL PASS；build；候选 tarball 4,075,699 bytes / SHA-256 `12b98f38f326de71b169c92080734cb3cc69221f1233a1f1778e79fffc84803b`；客户端 SHA-256 `280f3fed482d834d8e40f26a563fc9da1db73e7ee98595fdac95150c76f47667`。隔离宿主 gate 在 `dsh-mc-t45-9qexir6j` 通过：`@deepseek-ai/dsh@0.3.0-rc.2`、Node v26.15.1、profile `t45`，回环回复 `Ready.` 可见且 fixture replied、胶囊/设置区块可见、`POST /api/models/catalog` 返回 200、客户端字节一致、安装 manifest 与 tarball 一致。首次预检因 nvm pnpm shim 失败，修正 `run-host.py` PATH 后在新根重跑，失败根不作为证据。
+
+## 发布
+
+- 已随 `@elvisw/dsh-magic-context@0.18.17` 发布。发布提交 `da44f017021802f3302cfe95343b7ff04f50048d`，CI run 50635510222 与 Release run 50635612651 通过；registry tarball 4,075,699 bytes、71 files、SHA-256 `54ffbb13a5c6d9767b52ed97df2b80aa9b02c8d1ca5ea1c1c4609aae7ec7a68a`，与本地 pack 字节一致；provenance 已核对。日常 `web` profile 已升级到 `0.18.17`，profile patch 未变。详见[验收报告](../acceptance-windows-dsh-t45-0-3-0-rc-2/acceptance-report.md)与 [release-0.18.17.json](../acceptance-windows-dsh-t45-0-3-0-rc-2/evidence/release-0.18.17.json)。
