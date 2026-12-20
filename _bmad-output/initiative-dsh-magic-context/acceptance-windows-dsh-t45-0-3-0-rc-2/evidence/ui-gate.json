@@ -1,0 +1,117 @@
+{
+  "served": [
+    {
+      "sha256": "280f3fed482d834d8e40f26a563fc9da1db73e7ee98595fdac95150c76f47667",
+      "bytes": 274938
+    }
+  ],
+  "catalogRequests": [
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog"
+    }
+  ],
+  "catalogResponses": [
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "pathname": "/api/models/catalog",
+      "status": 200
+    }
+  ],
+  "browser": "Edge 159.0.4402.55",
+  "loopbackReplyVisible": true,
+  "pillMounted": true,
+  "settingsOpened": true,
+  "magicContextSectionVisible": true,
+  "catalogOk": true,
+  "passed": true,
+  "dsh": "0.3.0-rc.2",
+  "node": "v26.15.1",
+  "package": "@elvisw/dsh-magic-context@0.18.16 (local candidate)",
+  "packageEnginesDsh": "0.2.1-rc.1 || 0.2.2-rc.1 || 0.2.2-rc.5 || 0.3.0-rc.2 || 0.3.0-rc.3",
+  "packageManifestSha256": "ee397d18e2454125fb730b6b81d5528310147ce82891d568186ef19b511e5d0b",
+  "clientSha256": "280f3fed482d834d8e40f26a563fc9da1db73e7ee98595fdac95150c76f47667",
+  "tarballSha256": "12b98f38f326de71b169c92080734cb3cc69221f1233a1f1778e79fffc84803b",
+  "loopbackSessionFixtureReplied": true,
+  "isolation": {
+    "npmPrefix": "dsh-home/profiles/t45",
+    "npm_cache": "npm-cache",
+    "npm_userconfig": "userconfig.npmrc",
+    "npm_globalconfig": "globalconfig.npmrc",
+    "pnpm_globalconfig": "config/pnpm/config.yaml",
+    "pnpm_store_dir": "pnpm-store",
+    "pnpmStorePath": "pnpm-store/v11"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "hostPackage": "@deepseek-ai/dsh",
+  "hostVersion": "0.3.0-rc.2",
+  "hostEngines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "nodeVersion": "v26.15.1",
+  "npmVersion": "12.2.3",
+  "installPrefix": "host",
+  "isolation": {
+    "HOME": "home",
+    "USERPROFILE": "home",
+    "APPDATA": "appdata",
+    "LOCALAPPDATA": "localappdata",
+    "TEMP": "tmp",
+    "TMP": "tmp",
+    "XDG_CONFIG_HOME": "config",
+    "XDG_DATA_HOME": "data",
+    "XDG_CACHE_HOME": "cache",
+    "XDG_STATE_HOME": "state",
+    "npm_config_cache": "npm-cache",
+    "npm_config_userconfig": "userconfig.npmrc",
+    "npm_config_globalconfig": "globalconfig.npmrc"
+  },
+  "packageJsonSha256": "362e3faa45ab8011a2fe5f2182f09fc5c508f4bcfeddc69fac1c16c75f273235",
+  "lockSha256": "940742a8c42b6076b5bdc872744d0c400feaf63068d03fcefa3c829efd04d749",
+  "resolvedEntry": {
+    "version": "0.3.0-rc.2",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.2.tgz",
+    "integrity": "sha512-BJ0uIr5IzKTt3ngON6wwzl1SNTTmU4PMFmPO3lpaxOGgfk7Mrk765Xie+Wptmm7lK9wWVs004+iVaTmuPkAM/A=="
+  },
+  "source": "npm install --prefix host --no-audit --no-fund @deepseek-ai/dsh@0.3.0-rc.2"
+}

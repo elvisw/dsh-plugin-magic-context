@@ -7,6 +7,14 @@
 原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
+## [Unreleased]
+
+### Changed
+
+- 声明 DSH `0.3.0-rc.2` 兼容：`engines.dsh` 追加精确 `0.3.0-rc.2`，保留已有条目；在隔离
+  Windows `web` profile 上验证宿主 `0.3.0-rc.2` 的安装、会话、设置页、模型目录 RPC 与客户端字节。
+  旧版本与 `0.3.0-rc.3` 沿用既有声明与验证，未在本轮重新实测。
+
 ## [0.18.16] - 2026-12-16
 
 ### Changed
