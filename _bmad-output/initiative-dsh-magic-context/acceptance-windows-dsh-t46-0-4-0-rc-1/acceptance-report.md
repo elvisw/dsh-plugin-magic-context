@@ -58,3 +58,13 @@
 - 浏览器观察到的 `/api/models/catalog` 请求是宿主页面整体请求的汇总，不把每条请求单独归因到插件；插件的新关联服务键与回退路径由 `tests/client-pure.spec.ts` 覆盖，`agent/request-finish` 与旧事件的溢出回收由 `tests/request-finish.spec.ts` 与 `maintenance-wiring.spec.ts` 覆盖。
 - 宿主由 npm 在隔离前缀安装（npm 12 默认拦截了 4 个依赖安装脚本）；Web 验收所需路径通过，未声称覆盖被拦截脚本对应功能（例如终端 PTY）。
 - 预检失败记录：无。最终宿主 gate 在首个隔离根 `dsh-mc-t46-n3kylscu` 首次运行即通过；未改产品字节重跑。
+
+## 正式发布
+
+- T46 隔离 gate 在版本 bump 前的 `@elvisw/dsh-magic-context@0.18.17` 本地候选上完成；发布版本 `0.18.18` 仅增加版本号、发布文档与 CHANGELOG，运行时文件字节未变（registry tarball 的 `lib/client.js` SHA-256 仍为 `0ef907fa274d8e4c6cf74a1cd59b6db6ec1d0c0b65affbf4f55156138f8e8b9e`，`engines.dsh` 仍含精确 `0.4.0-rc.1`）。
+- 发布提交：`cfa4a92944382f3ca2be75e4c4eab6d209411700`（`chore(release): 0.18.18`）；[CI run 52309116270](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/52309116270) 在 Node 24.22.3 / 26.x 均通过。
+- [`@elvisw/dsh-magic-context@0.18.18`](https://www.npmjs.com/package/@elvisw/dsh-magic-context/v/0.18.18) 已成为 npm `latest`；[Release run 52309258290](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/52309258290) 的 tag/registry guard、typecheck、test、build、i18n、pack inspect 与 OIDC publish 全部通过。
+- registry tarball 为 4,076,751 bytes、71 files，与本地 `npm pack` 产物 SHA-256 一致：`8d9f72847d76ae1c073773f92a9729474fc69f3ff1193b76d7a43bd13d8a683f`；integrity 为 `sha512-i4sddKNmMypmnn561yhbNm0TYPZHXz59RYTBPNgpZNW/er45JscWAX2nzwW71Au6/IiCCpNad8L267zz+OmOYA==`；解包 71 个文件逐文件 SHA-256 与本地 pack 一致。
+- `dist.attestations` 含 npm publish 与 SLSA v1 声明；声明 subject SHA-512 与 registry tarball 实际 SHA-512 一致（`8b8b1d74a366332a669e7e7ad7285b366d1360f6475f3e7d4584c13cd82964d5bf7abe3926c716017da7cf05bbd40bbafc88820a935a77c2f6ebbcf3f8e98e60`），workflow 为 `.github/workflows/release.yml`，invocation 指向 run 52309258290。
+- 日常 `web` profile 本轮未改动（沿用 T46 约束）。
+- 发布核对证据：[evidence/release-0.18.18.json](evidence/release-0.18.18.json)。

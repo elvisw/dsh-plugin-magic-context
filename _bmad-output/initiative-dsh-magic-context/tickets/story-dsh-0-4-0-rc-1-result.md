@@ -168,3 +168,7 @@ context: []
 - **Rejected / deferred findings:** `tests/client-pure.spec.ts` 的 `__diagnostics` 类型声明未列出 `attachCredentials`（非阻断 Suggest；`tsconfig.json` 排除 spec，typecheck 与测试不受影响；按 AGENTS.md Suggest 默认不进本票）。
 - **Coverage gaps:** 无影响验收结论的缺口；`scripts/dsh-doctor.mjs` 文案与 gate 后文档项已在本会话完成；gate 断言在首次运行前定稿，最终宿主 gate 只跑一次。
 - **后续事实与环境:** 命令与环境事实见同目录 `story-dsh-0-4-0-rc-1-handoff.md`。
+
+## 发布
+
+- 已随 `@elvisw/dsh-magic-context@0.18.18` 发布。发布提交 `cfa4a92944382f3ca2be75e4c4eab6d209411700`，CI run 52309116270 与 Release run 52309258290 通过；registry tarball 4,076,751 bytes、71 files、SHA-256 `8d9f72847d76ae1c073773f92a9729474fc69f3ff1193b76d7a43bd13d8a683f`，与本地 pack 逐文件一致；provenance 已核对。日常 `web` profile 本轮未改动。上游 v0.49.181 特性评估见 [`docs/upstream-port-candidates-2026-12-28.md`](../../../docs/upstream-port-candidates-2026-12-28.md)。详见[验收报告](../acceptance-windows-dsh-t46-0-4-0-rc-1/acceptance-report.md)与 [release-0.18.18.json](../acceptance-windows-dsh-t46-0-4-0-rc-1/evidence/release-0.18.18.json)。
