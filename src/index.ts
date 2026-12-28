@@ -122,12 +122,28 @@ interface PostToolExecuteResult {
   readonly content?: readonly ContentBlock[]
 }
 
-/** `agent/request-error` — the overflow path and the quota feed read it. */
+/** `agent/request-error` payload shape — the overflow path and the quota feed read it; the `agent/request-finish` adapter normalizes the DSH 0.4 payload into it. */
 interface RequestErrorPayload {
   readonly failure: { readonly code: string; readonly message?: string }
   readonly provider?: string
-  readonly signal: { readonly aborted: boolean }
-  readonly agent: { readonly session: Session }
+  readonly signal?: { readonly aborted: boolean }
+  readonly agent?: { readonly session: Session }
+}
+
+/**
+ * DSH 0.4 `agent/request-finish` - dispatched after EVERY model-request
+ * attempt. The listener acts only on a failed attempt (`reason.kind ===
+ * 'error'` with a `reason.failure`) and passes every other finish reason
+ * through untouched.
+ */
+interface RequestFinishPayload {
+  readonly reason: {
+    readonly kind: string
+    readonly failure?: { readonly code: string; readonly message?: string }
+  }
+  readonly config?: { readonly provider?: string }
+  readonly signal?: { readonly aborted: boolean }
+  readonly agent?: { readonly session: Session }
 }
 
 export type { MagicContextDshConfig, MagicContextDshConfigDefineTool }
@@ -441,7 +457,7 @@ export async function apply(ctx: Context, config: MagicContextDshConfig = {}): P
   const searchHints = new SearchHintTracker()
 
   // The main conversation's latest route (last-seen-wins across sessions) and
-  // the volatile per-provider quota observations fed from `agent/request-error`.
+  // the volatile per-provider quota observations fed from `agent/request-finish` (legacy `agent/request-error`).
   // The maintenance lane follows the route when unpinned, and skips its LLM
   // steps while the route's latest observation is an exhausted quota — the
   // signal is owned by real traffic and never persisted, so an externally
@@ -503,10 +519,15 @@ export async function apply(ctx: Context, config: MagicContextDshConfig = {}): P
   })
 
   // ── Emergency reclaim + retry on provider-confirmed overflow ──────────────
-  on(DSH_EVENTS.requestError, async (payload: RequestErrorPayload, next: () => Promise<WaterfallDecision>) => {
+  /**
+   * The overflow lane itself, shared by both seam events. `payload` is the
+   * `agent/request-error` shape; the `agent/request-finish` adapter below
+   * normalizes the DSH 0.4 payload into it before calling this.
+   */
+  const overflowLane = async (payload: RequestErrorPayload, next: () => Promise<WaterfallDecision>): Promise<WaterfallDecision> => {
     // Route-health feed, best-effort by design: these reads sit BEFORE the
     // band try/catch below, so a drifted payload shape would throw into the
-    // host's request-error waterfall. An exhausted-quota wording for a known
+    // host's waterfall. An exhausted-quota wording for a known
     // provider arms the maintenance lane's skip; anything else is ignored.
     try {
       const provider = payload?.provider
@@ -519,7 +540,7 @@ export async function apply(ctx: Context, config: MagicContextDshConfig = {}): P
       ctx.logger.warn(`magic-context: route-health feed failed: ${errText(feedError)}`)
     }
     // Shape-tolerant guard: these reads sit BEFORE the band try/catch below, so
-    // a drifted payload shape would throw into the host's request-error
+    // a drifted payload shape would throw into the host's
     // waterfall. Degrade to pass-through instead — the emergency lane simply
     // stays idle, and the doctor heartbeat is what surfaces the drift.
     if (payload?.failure?.code !== CONTEXT_WINDOW_EXCEEDED_CODE || payload?.signal?.aborted) return next()
@@ -627,6 +648,28 @@ export async function apply(ctx: Context, config: MagicContextDshConfig = {}): P
       return { kind: 'retry' }
     }
     return next()
+  }
+
+  // Every published 0.3 host (through 0.3.0-rc.5) dispatches the old event.
+  on(DSH_EVENTS.requestError, overflowLane)
+
+  // DSH 0.4 removed `agent/request-error` and dispatches `agent/request-finish`
+  // after EVERY model-request attempt, so this adapter acts only on a failed
+  // attempt and passes every other finish reason through: returning
+  // `{ kind: 'retry' }` for a successful attempt would resend it without end.
+  on(DSH_EVENTS.requestFinish, async (payload: RequestFinishPayload, next: () => Promise<WaterfallDecision>) => {
+    const reason = payload?.reason
+    // `aborted` is the caller's cancel, not a provider overflow; `stop`,
+    // `tool-calls`, `max-tokens` and any unknown kind are not failures at all.
+    if (reason?.kind !== 'error') return next()
+    const failure = reason.failure
+    if (failure === undefined || failure === null || typeof failure.code !== 'string') return next()
+    return overflowLane({
+      failure,
+      provider: payload.config?.provider,
+      signal: payload.signal,
+      agent: payload.agent,
+    }, next)
   })
 
   // ── Tools + command ────────────────────────────────────────────────────────

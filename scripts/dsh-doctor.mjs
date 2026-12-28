@@ -167,7 +167,7 @@ if (!existsSync(ADAPTER_DB)) {
         && (lastUsage === undefined || Date.now() - lastUsage > DAY)
       if (quiet && Date.now() - lastBoot > DAY) {
         say('⚠', '挂载已超过 24h，之后 journal 与 usage 车道零活动——若 DSH 此期间确实在用，这是事件接缝静默失效的特征（宿主改名事件字符串？）')
-        say(' ', '动作：对照 docs/dsh-plugin-upgrade-followup.md §3 逐条冒烟（preStep 注入 / postToolExecute 打标 / requestError 应急 / ctx.llm 流 / client 座位）')
+        say(' ', '动作：对照 docs/dsh-plugin-upgrade-followup.md §3 逐条冒烟（preStep 注入 / postToolExecute 打标 / request-finish 应急 / ctx.llm 流 / client 座位）')
       } else {
         say('✓', '车道有近期活动，事件接缝看起来连通')
       }

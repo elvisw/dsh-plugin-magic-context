@@ -1,6 +1,6 @@
 # Magic Context Settings UI contract
 
-> Status: current — host baseline DSH 0.3.0-rc.2 and 0.3.0-rc.3 for the model catalog RPC and 0.3 compatibility (the 0.3.0-rc.2 gate is recorded in `_bmad-output/initiative-dsh-magic-context/acceptance-windows-dsh-t45-0-3-0-rc-2/`); the T21 settings layout and actions were checked on DSH 0.2.2-rc.1 in the isolated Web gate recorded in `_bmad-output/initiative-dsh-magic-context/acceptance-windows-dsh-2026-11-17-settings-redesign/` (2026-11-17). The compaction-scope section remains source-checked without a new browser gate for this host-version declaration.
+> Status: current — host baseline DSH 0.3.0-rc.2, 0.3.0-rc.3 and 0.4.0-rc.1 for the model catalog RPC and 0.3/0.4 compatibility (the 0.3.0-rc.2 gate is recorded in `_bmad-output/initiative-dsh-magic-context/acceptance-windows-dsh-t45-0-3-0-rc-2/` and the 0.4.0-rc.1 gate in `_bmad-output/initiative-dsh-magic-context/acceptance-windows-dsh-t46-0-4-0-rc-1/`); the T21 settings layout and actions were checked on DSH 0.2.2-rc.1 in the isolated Web gate recorded in `_bmad-output/initiative-dsh-magic-context/acceptance-windows-dsh-2026-11-17-settings-redesign/` (2026-11-17). The compaction-scope section for 0.4.0-rc.1 is source-checked against the installed host bundle; it does not add a new browser gate for that section.
 
 This document is the **current** contract for the Magic Context browser settings
 surface. It replaces the settings-card portion of the historical
@@ -59,7 +59,7 @@ The stored value remains the optional string `historian.reasoningEffort`
 (`src/dsh/config.ts`). The UI never changes its type or adds a second store.
 
 The picker is derived from the same single host catalog read used by the route pins:
-`remote.models.catalog()` on DSH 0.3, falling back to the legacy
+`remote.models.catalog()` on DSH 0.3 and 0.4, falling back to the legacy
 `remote.session.modelCatalog()` on older declared shells. The payload is normalized to:
 
 ```js
@@ -127,7 +127,7 @@ than a mirrored implementation.
 `registerCompactionEngine` only mounts the plugin's root `ctx.compaction` seam. It is a
 **flat/headless host** switch, not a general compaction takeover.
 
-- In DSH 0.2.2-rc.1, 0.3.0-rc.2 and 0.3.0-rc.3, the Web and Desktop bundles disable the root `compaction-basic` row,
+- In DSH 0.2.2-rc.1, 0.3.0-rc.2, 0.3.0-rc.3 and 0.4.0-rc.1, the Web and Desktop bundles disable the root `compaction-basic` row,
   and every agent preset mounts its own nested `compaction` group with
   `isolate.compaction: true`.
 - A profile-patch top-level `compaction-basic` row does not reach a preset's
@@ -158,6 +158,9 @@ this fork added its concrete use case and evidence there on 2026-11-16.
   fallback.
 - A shell without `remote.models.catalog()` or the legacy `remote.session.modelCatalog()` keeps
   the route and effort fields on plain text; no catalog data is invented.
+- The client declares both the `remote:<name>` and `remote.<name>` association service keys for
+  `models`, `session` and `credentials`; DSH 0.4 uses the colon form, older declared hosts still
+  use the dot form, and property access stays `ctx.remote.<name>`.
 - The host `SettingsForm` has no footer slot, no `busy` prop, no global Reset and no
   close interception. The card places a text-only status strip above the fixed host
   footer and refuses writes through its own `onSave` guard while a probe or migration
@@ -166,7 +169,9 @@ this fork added its concrete use case and evidence there on 2026-11-16.
 ## 7. Evidence baseline
 
 - Host: DSH 0.2.2-rc.1 for the T13/T18/T21 layout gates; DSH 0.3.0-rc.3 for the T44 model catalog
-  compatibility gate; DSH 0.3.0-rc.2 for the T45 compatibility gate, all with a real Web client.
+  compatibility gate; DSH 0.3.0-rc.2 for the T45 compatibility gate; DSH 0.4.0-rc.1 for the T46
+  compatibility gate, all with a real Web client. The T46 evidence is stored in
+  `_bmad-output/initiative-dsh-magic-context/acceptance-windows-dsh-t46-0-4-0-rc-1/`.
 - The Web gate installs a local tarball into a **fresh isolated profile**, starts the
   real Web host with a token URL / `--no-open`, and drives Settings through Playwright.
 - The T13/T18 gate covered the top-level nav item and its sibling relationship, zh/en

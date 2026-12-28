@@ -7,6 +7,19 @@
 原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
+## [Unreleased]
+
+### Changed
+
+- 适配 DSH `0.4.0-rc.1`：`engines.dsh` 追加精确 `0.4.0-rc.1`，保留既有条目；溢出应急回收与配额
+  观测迁到 `agent/request-finish` 瀑布，并保留旧宿主使用的 `agent/request-error` 监听；客户端
+  同时声明 `remote:<name>` 与 `remote.<name>` 关联服务键；`@deepseek-ai/*` 开发依赖升级到
+  `0.4.0-rc.1`（`cordis` `4.3.0`、`schemastery` `3.21.0`），测试夹具迁到 `ctx.agents.create`。
+  在隔离 Windows `web` profile 上验证宿主 `0.4.0-rc.1` 的安装、会话、设置页、模型目录 RPC 与
+  客户端字节；旧版本与 `0.3.0-rc.3` 沿用既有声明与验证，未在本轮重新实测。
+- 压缩接管范围结论按已安装的 `dsh-web-app@0.4.0-rc.1` 源码核对结果扩展到 `0.4.0-rc.1`：
+  Web/Desktop 仍禁用根 `compaction-basic`，各 preset 以 `isolate.compaction` 自挂压缩引擎。
+
 ## [0.18.17] - 2026-12-20
 
 ### Changed

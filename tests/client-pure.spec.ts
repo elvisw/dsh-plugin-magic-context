@@ -677,7 +677,13 @@ describe('createModelCatalog — the verify-pin picker source', () => {
       },
     }
     api.__diagnostics.attachModelCatalog(injectCtx, catalog)
-    expect([...callbacks.keys()]).toEqual(['remote,remote.models', 'remote,remote.session'])
+    // DSH 0.4 colon associated keys plus the dot keys older hosts understand.
+    expect([...callbacks.keys()]).toEqual([
+      'remote,remote:models',
+      'remote,remote.models',
+      'remote,remote:session',
+      'remote,remote.session',
+    ])
     const called: string[] = []
     const makeContext = (allowed: string[], remoteApi: Record<string, unknown>) => {
       const remote = new Proxy(remoteApi, {
@@ -694,18 +700,95 @@ describe('createModelCatalog — the verify-pin picker source', () => {
         on: () => () => {},
       }
     }
-    callbacks.get('remote,remote.models')!(makeContext(['models'], {
+    const modelsApi = () => ({
       models: { catalog: () => { called.push('models'); return Promise.resolve({ ok: true, value: { groups: [] } }) } },
       $on: () => () => {},
-    }))
-    await settle()
-    expect(called).toEqual(['models'])
-    callbacks.get('remote,remote.session')!(makeContext(['session'], {
+    })
+    const sessionApi = () => ({
       session: { modelCatalog: () => { called.push('session'); return Promise.resolve({ ok: true, value: { groups: [] } }) } },
       $on: () => () => {},
-    }))
+    })
+    callbacks.get('remote,remote:models')!(makeContext(['models'], modelsApi()))
     await settle()
     expect(called).toEqual(['models'])
+    // The dot spelling of the same namespace resolves to the same binding:
+    // `attach` is rank-idempotent, so the catalog is requested once.
+    callbacks.get('remote,remote.models')!(makeContext(['models'], modelsApi()))
+    await settle()
+    expect(called).toEqual(['models'])
+    callbacks.get('remote,remote:session')!(makeContext(['session'], sessionApi()))
+    await settle()
+    expect(called).toEqual(['models'])
+    callbacks.get('remote,remote.session')!(makeContext(['session'], sessionApi()))
+    await settle()
+    expect(called).toEqual(['models'])
+  })
+
+  it('binds a namespace a host offers under only one associated-key spelling', async () => {
+    // A DSH 0.4 host (colon associated keys) and a host up to 0.3 (dot keys)
+    // each get the catalog from the spelling they understand; the injection
+    // for the other spelling never fires.
+    for (const key of ['remote,remote:models', 'remote,remote.models', 'remote,remote:session', 'remote,remote.session']) {
+      const catalog = catalogFrom()
+      const callbacks = new Map<string, (ctx: unknown) => void>()
+      api.__diagnostics.attachModelCatalog({
+        inject: (deps: string[], callback: (ctx: unknown) => void) => { callbacks.set(deps.join(','), callback) },
+      }, catalog)
+      const context = stubContext([READY], key.endsWith('session') ? 'session' : 'models')
+      callbacks.get(key)!(context)
+      await settle()
+      expect(catalog.getSnapshot().status).toBe('ready')
+      expect(catalog.getSnapshot().groups.map((group) => group.id)).toEqual(['corp-a', 'corp-b'])
+      expect(context.calls()).toBe(1)
+    }
+  })
+})
+
+/**
+ * T46: the credentials namespace is declared under both associated-key
+ * spellings (DSH 0.4 colon, older hosts dot). Whichever spelling a host fires
+ * must bind, and one spelling going away must not clear what the other still
+ * provides.
+ */
+describe('attachCredentials — the optional credentials namespace', () => {
+  type InjectCallback = (ctx: unknown) => (() => void) | void
+  const collect = (): { callbacks: Map<string, InjectCallback>; read: () => unknown } => {
+    const callbacks = new Map<string, InjectCallback>()
+    const read = api.__diagnostics.attachCredentials({
+      inject: (deps: string[], callback: InjectCallback) => { callbacks.set(deps.join(','), callback) },
+    })
+    return { callbacks, read }
+  }
+  const contextWith = (credentials: unknown): unknown => ({ remote: { credentials } })
+
+  it('declares both spellings and binds whichever one the host fires', () => {
+    for (const key of ['remote,remote:credentials', 'remote,remote.credentials']) {
+      const { callbacks, read } = collect()
+      expect([...callbacks.keys()]).toEqual(['remote,remote:credentials', 'remote,remote.credentials'])
+      const credentials = { id: key }
+      callbacks.get(key)!(contextWith(credentials))
+      expect(read()).toBe(credentials)
+    }
+  })
+
+  it('keeps the API live until the last spelling of the same namespace goes away', () => {
+    const { callbacks, read } = collect()
+    const credentials = { id: 'shared' }
+    const disposeColon = callbacks.get('remote,remote:credentials')!(contextWith(credentials))
+    const disposeDot = callbacks.get('remote,remote.credentials')!(contextWith(credentials))
+    expect(read()).toBe(credentials)
+    disposeColon?.()
+    expect(read()).toBe(credentials)
+    disposeDot?.()
+    expect(read()).toBeUndefined()
+  })
+
+  it('leaves the reader empty when the namespace read throws', () => {
+    const { callbacks, read } = collect()
+    callbacks.get('remote,remote:credentials')!({
+      remote: { get credentials(): unknown { throw new Error('un-injected remote.credentials') } },
+    })
+    expect(read()).toBeUndefined()
   })
 })
 

@@ -41,7 +41,14 @@ export const DSH_EVENTS = {
   preStep: 'agent/pre-step',
   postToolExecute: 'tools/post-execute',
   sessionEvent: 'session/event',
+  /**
+   * DSH 0.4 removed `agent/request-error` and dispatches `agent/request-finish`
+   * after EVERY model-request attempt. Both names stay registered: every
+   * published 0.3 host (through 0.3.0-rc.5) dispatches the old event, 0.4
+   * dispatches the new one.
+   */
   requestError: 'agent/request-error',
+  requestFinish: 'agent/request-finish',
 } as const
 
 /** Narrowed pre-step payload (upstream: runtime-types.ts:320). */

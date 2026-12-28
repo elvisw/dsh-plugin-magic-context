@@ -1376,16 +1376,64 @@ window.__ModuleLoader__.load({
 
     /**
      * Wire the model catalog to whichever remote namespace the shell offers.
-     * Two separate injections keep each callback on its injected namespace;
-     * the catalog itself prefers the new models namespace over the old one.
+     * One injection per namespace keeps each callback on its injected
+     * namespace; the catalog itself prefers the new models namespace over the
+     * old one.
+     *
+     * DSH 0.4 switched associated service keys to `:` (`remote:<name>`) while
+     * hosts up to 0.3 only understand `remote.<name>`, so both spellings are
+     * declared and every callback still reads its namespace by property
+     * (`remoteCtx.remote.<name>`). A host that resolves both spellings to the
+     * same namespace binds once (`attach` is rank-idempotent); a host that
+     * knows only one spelling leaves the other injection pending.
      */
     function attachModelCatalog(ctx, catalog) {
+      ctx.inject(['remote', 'remote:models'], (remoteCtx) => {
+        catalog.attach(remoteCtx, remoteCtx.remote.models)
+      })
       ctx.inject(['remote', 'remote.models'], (remoteCtx) => {
         catalog.attach(remoteCtx, remoteCtx.remote.models)
+      })
+      ctx.inject(['remote', 'remote:session'], (remoteCtx) => {
+        catalog.attach(remoteCtx, remoteCtx.remote.session)
       })
       ctx.inject(['remote', 'remote.session'], (remoteCtx) => {
         catalog.attach(remoteCtx, remoteCtx.remote.session)
       })
+    }
+
+    /**
+     * Wire the optional `remote.credentials` namespace and return a reader for
+     * the API that is live right now (`undefined` when none is).
+     *
+     * DSH 0.4 uses the colon associated key and older hosts the dot key, so
+     * both spellings are declared. The active sources are tracked: one spelling
+     * going away cannot clear an API the other spelling still provides, and the
+     * reader only goes empty once the last one is disposed.
+     */
+    function attachCredentials(ctx) {
+      let current
+      const sources = []
+      const inject = (key) => {
+        ctx.inject(['remote', key], (remoteCtx) => {
+          let api
+          try {
+            api = remoteCtx.remote.credentials
+          } catch {
+            api = undefined
+          }
+          sources.push(api)
+          current = api
+          return () => {
+            const at = sources.lastIndexOf(api)
+            if (at >= 0) sources.splice(at, 1)
+            current = sources[sources.length - 1]
+          }
+        })
+      }
+      inject('remote:credentials')
+      inject('remote.credentials')
+      return () => current
     }
 
     /**
@@ -5258,20 +5306,12 @@ window.__ModuleLoader__.load({
       const catalog = createModelCatalog()
       // `remote.credentials` is optional; keep the card mounted when it is
       // absent and let the secret row explain the environment fallback.
-      let credentialsApi
-      ctx.inject(['remote', 'remote.credentials'], (remoteCtx) => {
-        try {
-          credentialsApi = remoteCtx.remote.credentials
-        } catch {
-          credentialsApi = undefined
-        }
-        return () => { credentialsApi = undefined }
-      })
+      const credentialsApi = attachCredentials(ctx)
       attachModelCatalog(ctx, catalog)
 
       ctx.inject(['configForms'], (settingsCtx) => {
         const scope = settingsCtx.configForms.get(CFG_NS)
-        const Card = makeCard(scope, catalog, () => credentialsApi)
+        const Card = makeCard(scope, catalog, credentialsApi)
         settingsCtx.effect(() => settingsCtx.configForms.whileServed([CFG_NS], () => {
           const offSection = ctx.slots.inject(SETTINGS_SEAT, () => ctx.slots.register({
             name: SETTINGS_SEAT,
@@ -5307,6 +5347,8 @@ window.__ModuleLoader__.load({
         /** The verify-pin picker reads the host model catalog; pinned on node. */
         createModelCatalog,
         attachModelCatalog,
+        /** The optional credentials namespace under both associated-key spellings. */
+        attachCredentials,
         /** The pin-pair write semantics (pure; pinned by the client spec). */
         routePairOps,
         /** Settings copy + catalog-backed effort picker helpers. */

@@ -15,11 +15,11 @@ when it needs it again.
 
 ## Install
 
-Requires Node ≥ 22.19 for the plugin runtime; DSH `0.3.0-rc.2` and `0.3.0-rc.3` themselves require
-Node `^24.22.3` or `>=26.13.1`. `engines.dsh` accepts
+Requires Node ≥ 22.19 for the plugin runtime; DSH `0.3.0-rc.2`, `0.3.0-rc.3` and `0.4.0-rc.1`
+themselves require Node `^24.22.3` or `>=26.13.1`. `engines.dsh` accepts
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `0.2.1-rc.1`, `0.2.2-rc.1`,
-`0.2.2-rc.5`, `0.3.0-rc.2` and `0.3.0-rc.3`. The `0.3.0-rc.2` and `0.3.0-rc.3` checks covered the
-Windows `web` profile only; older entries remain declared.
+`0.2.2-rc.5`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.4.0-rc.1`. The `0.3.0-rc.2`, `0.3.0-rc.3` and
+`0.4.0-rc.1` checks covered the Windows `web` profile only; older entries remain declared.
 The settings page and telemetry badge need the Web or desktop UI. For dsh-go, see [Android](#android).
 
 ```bash

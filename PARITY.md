@@ -326,8 +326,9 @@ registers six (`src/dsh/status-command.ts:52`, `src/dsh/flush-command.ts:173`,
 - `memory.embedBackfill` defaults **off** (`src/dsh/config.ts:74`,
   `src/dsh/memory-lane.ts:106`): the in-memory fill lane costs a local model load,
   so it stays opt-in.
-- Emergency reclaim rides the `agent/request-error` waterfall rather than a
-  pre-request decision (`src/dsh/emergency.ts:3`, `src/dsh/seams.ts:43`).
+- Emergency reclaim rides the `agent/request-finish` waterfall (legacy
+  `agent/request-error` kept for older hosts) rather than a pre-request decision
+  (`src/dsh/emergency.ts:3`, `src/dsh/seams.ts:44`).
 - The settings surface is a DSH-specific single seat: `settings.section` for the
   top-level **Settings → Magic Context** page. The legacy `plugins.item` /
   `plugins.row.config` card is removed; a host without `settings.section` has no

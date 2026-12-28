@@ -689,7 +689,7 @@ describe('historian terminal events (real agent loop)', () => {
         return [{ type: 'text', text: `echo:${args.text}` }]
       },
     }))
-    const agent = await ctx.agentLoop.create(SessionId(`mc-historian-loop-${String(Date.now())}`), { provider: 'mock', model: 'mock' })
+    const agent = (await ctx.agents.create({ sessionId: SessionId(`mc-historian-loop-${String(Date.now())}`), agentOptions: { provider: 'mock', model: 'mock' } })).agent
     const reader = openStores(dataDir)
     try {
       agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))

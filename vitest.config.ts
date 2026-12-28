@@ -11,8 +11,8 @@ import { defineConfig } from 'vitest/config'
  * adapter is written against — so the suite is simply part of the repository.
  *
  * The `@deepseek-ai/*` versions in `devDependencies` are the *tested* baseline:
- * DSH publishes a coordinated dist-tag per release (`next` = `0.3.0-rc.3` at
- * the time of writing), which is what the pinned `0.3.0-rc.3` matches — the
+ * DSH publishes a coordinated dist-tag per release (`next` = `0.4.0-rc.1` at
+ * the time of writing), which is what the pinned `0.4.0-rc.1` matches — the
  * line this adapter is tested against. Anything labelled `latest` on npm
  * is an older release line and is not what this adapter is written against.
  */

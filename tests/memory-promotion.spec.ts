@@ -142,7 +142,7 @@ async function boot(options: {
       return [{ type: 'text', text: `echo:${args.text}` }]
     },
   }))
-  const agent = await ctx.agentLoop.create(SessionId(`mc-memwrite-${String(Date.now())}`), { provider: 'mock', model: 'mock' })
+  const agent = (await ctx.agents.create({ sessionId: SessionId(`mc-memwrite-${String(Date.now())}`), agentOptions: { provider: 'mock', model: 'mock' } })).agent
   cleanups.push(async () => {
     try {
       await ctx.fiber.dispose()

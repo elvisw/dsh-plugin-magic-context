@@ -1,0 +1,60 @@
+# T46 验收报告：DSH 0.4.0-rc.1 兼容声明
+
+## 范围
+
+本报告记录在隔离 Windows DSH Web `0.4.0-rc.1` 上对本地候选包的运行验收，以及类型检查、全量测试、i18n 检查与构建结果。候选包来自最终工作树的本地 `npm pack`，未发布、未推送、未修改日常 `web` profile。
+
+- 宿主：`@deepseek-ai/dsh@0.4.0-rc.1`（`engines.node` 为 `^24.22.3 || >=26.13.1`）
+- Node：`v26.15.1`
+- 候选：`@elvisw/dsh-magic-context@0.18.17`（本地候选，`npm pack`；未 bump 版本）
+- 宿主隔离安装根：`%LOCALAPPDATA%/Temp/opencode/dsh-mc-t46-host-rc1`（独立 `HOME`/`USERPROFILE`/`APPDATA`/`LOCALAPPDATA`/`XDG_*`/npm cache/config 与 pnpm store；npm 安装显式加 `--registry https://registry.npmjs.org`，不写日常 npm cache 或 DSH）
+- 宿主 gate 隔离根：`%LOCALAPPDATA%/Temp/opencode/dsh-mc-t46-n3kylscu`，profile `t46`
+- 浏览器：Edge `159.0.4402.78`（Playwright `channel: msedge`）
+
+## 证据
+
+- 宿主安装证据：`evidence/host-install.json`
+  - `@deepseek-ai/dsh@0.4.0-rc.1`，registry resolved entry `https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.4.0-rc.1.tgz`
+  - integrity：`sha512-Z255EeeCHrUA7b/4Wp2nR0NvlpqN/rG2Yd3Axci4/7ddnvGd/gsjLcnGjVSIEDp07eav5ZRci3g16hSOmHbJfQ==`
+  - 宿主包 `node_modules/@deepseek-ai/dsh/package.json` SHA-256：`fdcd0d4f848f3e881926104cfafecf4a818fdff482eb9a8ac1bcbfaef5d5c5e8`
+  - 宿主安装锁文件 SHA-256：`2068fad7ca2452fd1ffcb3105cd21965e4e545f53c4393df3a7b7f55eb40a609`
+- 宿主 gate 证据：`evidence/ui-gate.json`
+  - `dsh`：`0.4.0-rc.1`
+  - `package`：`@elvisw/dsh-magic-context@0.18.17 (local candidate)`
+  - `packageEnginesDsh`：`0.2.1-rc.1 || 0.2.2-rc.1 || 0.2.2-rc.5 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.4.0-rc.1`
+  - `packageManifestSha256`：`9305cac7473e6c04f161af87d16e115663420452e4b508d52c00b35a8e128d6e`
+- 候选 tarball：4,076,751 bytes，71 files，SHA-256 `30ff3fbec6880d5e7c0cbb1cc1a88fcc9b6e388d9bf9b3319687883ebbeb5bc6`
+- 客户端字节：`lib/client.js` = tarball `package/lib/client.js` = 浏览器收到字节，SHA-256 `0ef907fa274d8e4c6cf74a1cd59b6db6ec1d0c0b65affbf4f55156138f8e8b9e`，276,677 bytes
+
+宿主 gate 记录：
+
+- 使用隔离 profile `t46` 安装本地候选，安装前断言 npm prefix、npm cache/userconfig/globalconfig、pnpm globalconfig、pnpm store 及 `pnpm store path` 都落在隔离 gate 根内（见 `evidence/ui-gate.json` 的 `isolation`）。
+- 断言宿主版本为 `0.4.0-rc.1`、Node `v26.15.1` 满足宿主 `engines.node`；插件 `dataDir`（`plugin-data`）和插件生成的 `plugin-data/dsh-magic-context.db` 都落在隔离 gate 根内（`isolation.pluginDataDir`、`isolation.pluginDb`）。
+- 安装后 `package.json` 与候选 tarball 的 `package/package.json` 逐字节一致，且 `engines.dsh` 包含精确 `0.4.0-rc.1`；这排除了误装 registry 上同版本同字节包的可能。
+- 在真实 Web 页面中创建一轮会话，回环模拟模型返回 `Ready.`：浏览器看到助手回复（`loopbackReplyVisible: true`），宿主 fixture 也收到请求（`loopbackSessionFixtureReplied: true`）。
+- 输入框 dock 的 Magic Context 胶囊已挂载（`pillMounted: true`）。
+- 打开 Settings 并点击 Magic Context 导航后，Magic Context 设置区块可见（`settingsOpened`、`magicContextSectionVisible` 均为 `true`）。
+- 本次浏览器会话中观察到 9 次 `POST /api/models/catalog`，记录到的响应全部为 HTTP 200（`catalogOk: true`；请求/响应列表见 `evidence/ui-gate.json`）。
+- 浏览器收到的候选客户端脚本字节与本地构建及 tarball 内字节一致（`served` 中的 SHA-256 与候选一致）。
+
+## 压缩范围源码核对
+
+- 只读核对安装后的 `@deepseek-ai/dsh-web-app@0.4.0-rc.1`：`cordis.patch.yml` 第 679–680 行仍禁用根 `compaction-basic` 行；`presets/{chat,cordis,minimal,ptc,standard}.patch.yml` 均挂载嵌套 `compaction` group，带 `isolate.compaction: true` 并声明 `compaction-basic`。
+- 结论与既有宿主一致，因此把 `0.4.0-rc.1` 写入 `docs/dsh-plugin-settings-ui-contract.md` §5 与 `docs/configuration.md` 的压缩接管范围结论；该源码核对不新增浏览器 gate。
+
+## 单元/构建检查
+
+- `npm run typecheck`：通过（退出 0）
+- `npx vitest run`：86 files / 1074 tests 通过（评审修复后最后一次本地门禁）
+- `npm run check:i18n`：ALL PASS
+- `npm run build`：通过；评审修复后 `lib/client.js` 与 `src/client/index.js` 字节一致（SHA-256 `0ef907fa274d8e4c6cf74a1cd59b6db6ec1d0c0b65affbf4f55156138f8e8b9e`）
+- gate 之后仅修改文档与报告；`scripts/dsh-doctor.mjs` 的提示文案已在 gate 之前修改（不在 tarball `files` 内，且不改变运行时逻辑）；`lib/` 与候选 tarball 的运行时字节未变，复用本次 gate 产物，未重跑宿主 gate。
+
+## 边界与未覆盖
+
+- 本次宿主验收只覆盖 Windows `web` profile 上的 DSH `0.4.0-rc.1`；`0.3.0-rc.3` 沿用 T44 的既有验收，`0.3.0-rc.2` 沿用 T45 的既有验收，`0.2.1-rc.1`、`0.2.2-rc.1`、`0.2.2-rc.5` 继续保留声明但未在本轮重新实测；本轮未重跑 0.3 宿主 gate。
+- 这是桌面 DSH Web 隔离宿主验收，不是 Android 真机验收；Android 真机运行不在本报告结论范围内。
+- 回环模拟模型只用于让会话进入正常状态，不计入真实模型验收；未调用真实模型 API，凭据仅使用哨兵值 `t46-not-a-real-key`。
+- 浏览器观察到的 `/api/models/catalog` 请求是宿主页面整体请求的汇总，不把每条请求单独归因到插件；插件的新关联服务键与回退路径由 `tests/client-pure.spec.ts` 覆盖，`agent/request-finish` 与旧事件的溢出回收由 `tests/request-finish.spec.ts` 与 `maintenance-wiring.spec.ts` 覆盖。
+- 宿主由 npm 在隔离前缀安装（npm 12 默认拦截了 4 个依赖安装脚本）；Web 验收所需路径通过，未声称覆盖被拦截脚本对应功能（例如终端 PTY）。
+- 预检失败记录：无。最终宿主 gate 在首个隔离根 `dsh-mc-t46-n3kylscu` 首次运行即通过；未改产品字节重跑。
