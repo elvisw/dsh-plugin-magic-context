@@ -7,7 +7,7 @@
 原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
-## [Unreleased]
+## [0.18.19] - 2026-12-28
 
 ### Changed
 
@@ -484,6 +484,7 @@ npm Trusted Publishing（OIDC）：仓库不再保存任何 npm 凭据，发布�
 
 0.12.0 之前的 tag 位于上游仓库 `wk544863858/dsh-plugin-magic-context`；从 0.12.0 起，版本与 tag 属于本 fork。
 
+[0.18.19]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.18...v0.18.19
 [0.18.18]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.17...v0.18.18
 [0.18.17]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.16...v0.18.17
 [0.18.16]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.15...v0.18.16
