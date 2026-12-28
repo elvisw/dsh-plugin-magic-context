@@ -20,6 +20,11 @@ This document records the **effective-behavior contract** between the DSH port
 > `tag_counters` upsert). No DSH change was required. Treat these rows as
 > `v0.49.30`-level evidence, **not** a full `v0.49.56` parity claim; a later
 > upgrade must re-walk §B/§C/§D before treating them as current.
+>
+> **Port-candidate review (2026-12-28):** upstream stable `v0.49.181` and the
+> `ck-mc-v1.0.0-alpha` pre-release line were reviewed for new features worth
+> porting; this was not a re-walk of §B/§C/§D. Candidate inventory and
+> recommendations: [`docs/upstream-port-candidates-2026-12-28.md`](docs/upstream-port-candidates-2026-12-28.md).
 
 | Item | Value |
 |---|---|

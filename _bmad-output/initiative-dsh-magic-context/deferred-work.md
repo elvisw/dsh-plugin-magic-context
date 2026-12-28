@@ -12,3 +12,7 @@
 - source_plan: `tickets/story-android-dsh-go-native-port-plan.md`
   summary: 清除 Config 说明中剩余的 memory 对象存在性旧注释。
   evidence: 独立复核确认默认开启的用户文档已正确；src/index.ts 仍有“presence opens bridge”的历史注释，与 openMemoryLane 的 default-on 不一致。只属内部注释，本轮不因此重建产品门禁。
+
+- source_plan: `tickets/story-dsh-0-4-0-rc-1-result.md`
+  summary: 上游 Magic Context v0.49.181 特性评估与可移植候选已记录，待排期决定。
+  evidence: `docs/upstream-port-candidates-2026-12-28.md`；建议首批为 `ctx_reduce` 指导语更新、CJK 短词检索兜底、日志脱敏规则（可选 doctor SQLite WAL 提示）。本轮 0.18.18 只发布 DSH 0.4.0-rc.1 适配，不实施这些候选。
