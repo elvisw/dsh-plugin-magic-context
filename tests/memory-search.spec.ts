@@ -36,6 +36,8 @@ import {
 } from '../src/core/memory-search.ts'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { defineCtxMemoryTool } from '../src/dsh/tool-bridge.ts'
+import { openMemoryLane } from '../src/dsh/memory-lane.ts'
+import { openStores } from '../src/core/stores.ts'
 import { makeMemoryDb } from './helpers/memory-db'
 
 const OWN = 'git:1111111111111111111111111111111111111111'
@@ -379,6 +381,233 @@ describe('fail-open degradation', () => {
     expect(previewText(long).endsWith('…')).toBe(true)
     expect(previewText('short')).toBe('short')
     expect(formatSearchResults('q', []).startsWith('No results')).toBe(true)
+  })
+})
+
+describe('short CJK literal fallback (MC v0.49.138 / v0.49.175)', () => {
+  async function search(
+    lane: ReturnType<typeof openMemorySearch>,
+    query: string,
+    overrides: Partial<Parameters<ReturnType<typeof openMemorySearch>['search']>[0]> = {},
+  ) {
+    return lane.search({
+      query,
+      space: space(),
+      now: T0 + 1000,
+      queryEmbedding: null,
+      queryModelId: null,
+      explicitSearch: true,
+      ...overrides,
+    })
+  }
+
+  it('finds a 2-8 char CJK term inside longer text only for explicit searches, respecting limit and visibility', async () => {
+    const path = createDb()
+    addFtsTable(path)
+    const literal = seed(path, OWN, '更新后先重启服务再检查')
+    const exact = seed(path, OWN, '重启')
+    syncFts(path)
+    const lane = openMemorySearch({ dbPath: path, logger: silentLogger })
+    try {
+      const found = await search(lane, '重启')
+      expect(found.ok).toBe(true)
+      if (!found.ok) return
+      expect(found.hits.map(hit => hit.id)).toEqual([exact, literal])
+      expect(found.hits.every(hit => hit.matchType === 'fts')).toBe(true)
+      expect(found.hits[0]!.score).toBeGreaterThan(found.hits[1]!.score)
+
+      const limited = await search(lane, '重启', { limit: 1 })
+      expect(limited.ok && limited.hits.map(hit => hit.id)).toEqual([exact])
+
+      const nonExplicit = await search(lane, '重启', { explicitSearch: false })
+      expect(nonExplicit.ok && nonExplicit.hits.map(hit => hit.id)).toEqual([exact])
+
+      const suppressed = await search(lane, '重启', { visibleMemoryIds: new Set([exact]) })
+      expect(suppressed.ok && suppressed.hits.map(hit => hit.id)).toEqual([literal])
+      expect(suppressed.ok && suppressed.suppressedVisible).toBe(1)
+
+      const oneChar = await search(lane, '重')
+      expect(oneChar.ok && oneChar.hits).toEqual([])
+    } finally {
+      lane.close()
+    }
+  })
+
+  it('finds every short CJK term, handles full-width spaces, and caps literal terms at four', async () => {
+    const path = createDb()
+    addFtsTable(path)
+    const restart = seed(path, OWN, '更新后先重启再检查')
+    const service = seed(path, OWN, '所有服务都要登记')
+    const both = seed(path, OWN, '先停服务，然后重启机器')
+    const serverOnly = seed(path, OWN, 'The server keeps its port')
+    const serverRestart = seed(path, OWN, 'server 重启 需要批准')
+    const extras = ['缓存', '日志', '端口'].map(term => seed(path, OWN, `关于${term}的说明`))
+    syncFts(path)
+    const lane = openMemorySearch({ dbPath: path, logger: silentLogger })
+    const ids = async (query: string, overrides: Parameters<typeof search>[2] = {}) => {
+      const outcome = await search(lane, query, { limit: 20, ...overrides })
+      expect(outcome.ok).toBe(true)
+      return outcome.ok ? outcome.hits.map(hit => hit.id) : []
+    }
+    const sorted = (values: number[]) => [...values].sort((left, right) => left - right)
+    try {
+      const pair = await ids('重启 服务')
+      expect(sorted(pair)).toEqual(sorted([restart, service, both, serverRestart]))
+      expect(pair[0]).toBe(both)
+      expect(await ids('重启　服务')).toEqual(pair)
+
+      expect(await ids('重启 server', { explicitSearch: false })).toEqual([serverRestart])
+      const mixed = await ids('重启 server')
+      expect(mixed[0]).toBe(serverRestart)
+      expect(sorted(mixed)).toEqual(sorted([restart, both, serverOnly, serverRestart]))
+
+      const many = await ids('重启 服务 缓存 日志 端口')
+      expect(many).toContain(extras[0]!)
+      expect(many).toContain(extras[1]!)
+      expect(many).not.toContain(extras[2]!)
+    } finally {
+      lane.close()
+    }
+  })
+
+  it('ranks a memory matching both 4-character CJK terms at least as high as single-term matches', async () => {
+    const path = createDb()
+    addFtsTable(path)
+    const single1 = seed(path, OWN, '重启机器')
+    const single2 = seed(path, OWN, '登记服务')
+    const both = seed(path, OWN, '先重启机器再登记服务')
+    syncFts(path)
+    const lane = openMemorySearch({ dbPath: path, logger: silentLogger })
+    try {
+      const outcome = await search(lane, '重启机器 登记服务')
+      expect(outcome.ok).toBe(true)
+      if (!outcome.ok) return
+      const byId = new Map(outcome.hits.map(hit => [hit.id, hit]))
+      expect(outcome.hits[0]?.id).toBe(both)
+      expect(byId.get(both)!.score).toBeGreaterThanOrEqual(byId.get(single1)!.score)
+      expect(byId.get(both)!.score).toBeGreaterThanOrEqual(byId.get(single2)!.score)
+    } finally {
+      lane.close()
+    }
+  })
+
+  it('ranks an FTS-matched multi-term CJK literal ahead of single-term matches', async () => {
+    const path = createDb()
+    addFtsTable(path)
+    const single1 = seed(path, OWN, '重启机器 备忘')
+    const single2 = seed(path, OWN, '登记服务 备忘')
+    const both = seed(path, OWN, '重启机器 然后需要登记服务吧 以及更多说明')
+    syncFts(path)
+    const lane = openMemorySearch({ dbPath: path, logger: silentLogger })
+    try {
+      const outcome = await search(lane, '重启机器 登记服务')
+      expect(outcome.ok).toBe(true)
+      if (!outcome.ok) return
+      const byId = new Map(outcome.hits.map(hit => [hit.id, hit]))
+      expect(outcome.hits[0]?.id).toBe(both)
+      expect(byId.get(both)!.score).toBeGreaterThanOrEqual(byId.get(single1)!.score)
+      expect(byId.get(both)!.score).toBeGreaterThanOrEqual(byId.get(single2)!.score)
+    } finally {
+      lane.close()
+    }
+  })
+
+  it('keeps CJK literals inside the same visibility, expiry, and date bounds', async () => {
+    const path = createDb()
+    addFtsTable(path)
+    const own = seed(path, OWN, '更新后重启检查')
+    seed(path, PEER, '外部重启记录', { shareable: 0 })
+    const expired = seed(path, OWN, '过期重启记录')
+    const old = seed(path, OWN, '旧的重启记录')
+    const db = new DatabaseSync(path)
+    try {
+      db.prepare('UPDATE memories SET expires_at = ? WHERE id = ?').run(T0, expired)
+      db.prepare('UPDATE memories SET created_at = ? WHERE id = ?').run(T0 - 1000, old)
+    } finally {
+      db.close()
+    }
+    syncFts(path)
+    const lane = openMemorySearch({ dbPath: path, logger: silentLogger })
+    try {
+      const outcome = await search(lane, '重启', {
+        space: space({ foreignIdentities: [PEER] }),
+        from: T0,
+        to: T0,
+      })
+      expect(outcome.ok).toBe(true)
+      if (!outcome.ok) return
+      expect(outcome.hits.map(hit => hit.id)).toEqual([own])
+    } finally {
+      lane.close()
+    }
+  })
+
+  it('forwards from/to through the ctx_memory search user path', async () => {
+    const path = createDb()
+    addFtsTable(path)
+    const old = seed(path, OWN, '旧的重启记录')
+    const fresh = seed(path, OWN, '新的重启记录')
+    const dayStart = Date.parse('2023-11-14')
+    const db = new DatabaseSync(path)
+    try {
+      db.prepare('UPDATE memories SET created_at = ? WHERE id = ?').run(dayStart - 1000, old)
+      db.prepare('UPDATE memories SET created_at = ? WHERE id = ?').run(dayStart, fresh)
+    } finally {
+      db.close()
+    }
+    syncFts(path)
+    const dataDir = mkdtempSync(join(tmpdir(), 'mc-lane-search-'))
+    tempDirs.push(dataDir)
+    const stores = openStores(dataDir)
+    const lane = openMemoryLane(
+      { logger: silentLogger } as never,
+      { memory: { dbPath: path, enabled: true, autoPromote: false }, embedding: { provider: 'off' } } as never,
+      stores,
+    )
+    try {
+      expect(lane.memorySearchForTool).toBeDefined()
+      const tool = defineCtxMemoryTool({
+        defineTool,
+        writer: lane.memoryWriter,
+        resolveIdentity: () => OWN,
+        search: lane.memorySearchForTool,
+      }) as unknown as { execute(args: unknown, exec: unknown): Promise<{ search?: string; hits?: number }> }
+      const result = await tool.execute(
+        { action: 'search', query: '重启', from: '2023-11-14', to: '2023-11-14' },
+        { callId: 'c1', name: 'ctx_memory', agent: { session: { id: 'ses-1', header: { cwd: 'D:/work' } } } },
+      )
+      expect(result.hits).toBe(1)
+      expect(result.search).toContain('新的重启记录')
+      expect(result.search).not.toContain('旧的重启记录')
+    } finally {
+      lane.memorySearch?.close()
+      lane.memoryWriter?.close()
+      lane.memoryRecall?.close()
+      stores.close()
+    }
+  })
+
+  it('keeps semantic-only candidates when the CJK literal is the only lexical hit', async () => {
+    const path = createDb()
+    addFtsTable(path)
+    const literal = seed(path, OWN, '执行回滚前检查')
+    const semantic = seed(path, OWN, 'recover the previous build', { vector: [1, 0] })
+    syncFts(path)
+    const lane = openMemorySearch({ dbPath: path, logger: silentLogger })
+    try {
+      const outcome = await search(lane, '回滚', {
+        queryEmbedding: new Float32Array([1, 0]),
+        queryModelId: 'embedding-provider:test',
+      })
+      expect(outcome.ok).toBe(true)
+      if (!outcome.ok) return
+      const byId = new Map(outcome.hits.map(hit => [hit.id, hit]))
+      expect(new Set(byId.keys())).toEqual(new Set([literal, semantic]))
+      expect(byId.get(literal)?.matchType).toBe('fts')
+      expect(byId.get(semantic)?.matchType).toBe('semantic')
+    } finally {
+      lane.close()
+    }
   })
 })
 

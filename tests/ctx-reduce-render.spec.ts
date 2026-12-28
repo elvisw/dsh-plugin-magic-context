@@ -25,17 +25,26 @@ import type { AdapterStores } from '../src/core/stores.ts'
 
 type Render = (args: { readonly drop: string }, value: unknown) => { readonly text?: string }[]
 
-/** Capture the registered options and hand back `output.render`. */
-function reduceRender(): Render {
-  const holder: { options?: { output: { render: Render } } } = {}
-  const defineTool = ((options: { output: { render: Render } }) => {
+interface ReduceOptions {
+  readonly description: string
+  readonly output: { readonly render: Render }
+}
+
+function reduceOptions(): ReduceOptions {
+  const holder: { options?: ReduceOptions } = {}
+  const defineTool = ((options: ReduceOptions) => {
     holder.options = options
     return options
   }) as unknown as LocalDefineTool
   defineCtxReduceTool({ stores: {} as AdapterStores, defineTool })
   const captured = holder.options
   if (captured === undefined) throw new Error('ctx_reduce did not register a definition')
-  return captured.output.render
+  return captured
+}
+
+/** Capture the registered options and hand back `output.render`. */
+function reduceRender(): Render {
+  return reduceOptions().output.render
 }
 
 const renderText = (value: unknown): string =>
@@ -72,5 +81,14 @@ describe('ctx_reduce reply is a count (MC 0.49.1 parity)', () => {
   it('nothing queued and nothing refused says so once', () => {
     expect(renderText({ ok: true, queued: [], refused: [] })).toBe('Nothing queued.')
     expect(renderText({})).toBe('Nothing queued.')
+  })
+})
+
+describe('ctx_reduce description follows the upstream stamping guidance', () => {
+  it('limits stamping to the last batch and tells the agent to keep small items', () => {
+    const description = reduceOptions().description
+    expect(description).toContain('Stamp at most once per turn, in the last batch of tool calls')
+    expect(description).toContain('name every large item you no longer need in one call')
+    expect(description).toContain('leave small items alone')
   })
 })

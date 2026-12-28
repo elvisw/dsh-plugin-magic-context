@@ -12,8 +12,8 @@
  *
  * Privacy and size discipline: message text is NEVER recorded. Call sites pass
  * counts, tag numbers, token estimates, reasons and durations; every string is
- * truncated and every array capped by {@link redactData}, so a long session
- * cannot bloat the store.
+ * redacted and truncated and every array capped by {@link redactData}, so a log
+ * slip cannot leak a secret or bloat the store.
  *
  * The review side lives in `scripts/mc-report.mjs`, which reads this table
  * read-only and prints per-day rollups, key metrics and health hints.
@@ -21,6 +21,7 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { errText } from './types.ts'
+import { sanitizeConfigValue, sanitizeDiagnosticText, secretConfigKeyPlaceholder } from './redaction.ts'
 
 export type JournalLevel = 'info' | 'warn' | 'error'
 
@@ -213,36 +214,54 @@ const MAX_DEPTH = 3
  * limit nesting. Message content must never be passed here in the first place;
  * this is the safety net that keeps a slip from bloating the store.
  */
-export function redactData(
-  value: unknown,
-  depth = 0,
-): unknown {
-  if (value === null || typeof value === 'number' || typeof value === 'boolean') return value
+function boundData(value: unknown, depth: number, key?: string): unknown {
+  if (value === null || typeof value === 'boolean') return value
+  if (typeof value === 'number') {
+    if (key === undefined) return value
+    return (sanitizeConfigValue({ [key]: value }) as Record<string, unknown>)[key]
+  }
   if (typeof value === 'string') {
-    return value.length <= MAX_STRING ? value : `${value.slice(0, MAX_STRING)}…(${String(value.length)} chars)`
+    const sanitized = key === undefined
+      ? sanitizeDiagnosticText(value)
+      : String((sanitizeConfigValue({ [key]: value }) as Record<string, unknown>)[key])
+    return sanitized.length <= MAX_STRING ? sanitized : `${sanitized.slice(0, MAX_STRING)}…(${String(sanitized.length)} chars)`
   }
   if (value === undefined) return undefined
   if (depth >= MAX_DEPTH) return '[depth]'
+  // Upstream key rules redact a whole container under a secret-naming key
+  // (for example `credentials` or `api_key`). The `tokens` count map stays
+  // readable as a diagnostic, with any secret field inside it redacted.
+  if (key !== undefined && key.toLowerCase() !== 'tokens') {
+    const placeholder = secretConfigKeyPlaceholder(key)
+    if (placeholder !== undefined) return placeholder
+  }
   if (Array.isArray(value)) {
-    const items = value.slice(0, MAX_ARRAY).map(item => redactData(item, depth + 1))
+    const items = value.slice(0, MAX_ARRAY).map(item => boundData(item, depth + 1))
     return value.length > MAX_ARRAY ? [...items, `…(${String(value.length)} items)`] : items
   }
   if (typeof value === 'object') {
     const source = value as Record<string, unknown>
     const result: Record<string, unknown> = {}
     let index = 0
-    for (const [key, item] of Object.entries(source)) {
+    for (const [entryKey, item] of Object.entries(source)) {
       if (index >= MAX_ARRAY) {
         result['…'] = 'more keys omitted'
         break
       }
       if (item === undefined) continue
-      result[key] = redactData(item, depth + 1)
+      result[entryKey] = boundData(item, depth + 1, entryKey)
       index += 1
     }
     return result
   }
-  return String(value)
+  return sanitizeDiagnosticText(String(value))
+}
+
+export function redactData(
+  value: unknown,
+  depth = 0,
+): unknown {
+  return boundData(value, depth)
 }
 
 /** One mirror line: `ISO LEVEL kind [session] summary {json}`. */
@@ -334,16 +353,17 @@ export function openJournal(options: JournalOptions): Journal {
     sessionId?: string,
   ): void => {
     if (LEVEL_RANK[level] < LEVEL_RANK[resolveLevel()]) return
+    const safeSummary = sanitizeDiagnosticText(summary)
     const entry: JournalEntry = {
       at: now(),
       level,
       kind,
-      summary,
+      summary: safeSummary,
       ...sessionId === undefined ? {} : { sessionId },
       ...data === undefined ? {} : { data: redactData(data) as Record<string, unknown> },
     }
     write(entry)
-    if (level === 'error') options.logger?.warn(`magic-context [${kind}] ${summary}`)
+    if (level === 'error') options.logger?.warn(`magic-context [${kind}] ${safeSummary}`)
   }
 
   return {

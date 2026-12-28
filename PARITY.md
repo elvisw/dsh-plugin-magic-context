@@ -25,6 +25,10 @@ This document records the **effective-behavior contract** between the DSH port
 > `ck-mc-v1.0.0-alpha` pre-release line were reviewed for new features worth
 > porting; this was not a re-walk of §B/§C/§D. Candidate inventory and
 > recommendations: [`docs/upstream-port-candidates-2026-12-28.md`](docs/upstream-port-candidates-2026-12-28.md).
+> The first low-cost batch was then ported: `ctx_reduce` guidance and gentle
+> reminder (`v0.49.127`/`v0.49.139`), explicit short-CJK literal memory search
+> (`v0.49.138`/`v0.49.175`), and journal secret redaction (`v0.49.144`/`v0.49.175`).
+> The remaining candidates stay deferred; this is still not a full parity claim.
 
 | Item | Value |
 |---|---|

@@ -67,7 +67,11 @@ describe('decideReduceNudge — refire rules', () => {
 
 describe('reminder copy — MC texts', () => {
   it('renders the three channel1 levels and the sticky variant', () => {
-    expect(buildChannel1Reminder('gentle', 87_000, 5)).toContain('Housekeeping: 5 spent tool outputs (~87k tokens) are reclaimable')
+    const gentle = buildChannel1Reminder('gentle', 87_000, 5)
+    expect(gentle).toContain(
+      'Housekeeping: 5 spent tool outputs (~87k tokens) are reclaimable. In your next batch, add one ctx_reduce that names the ones you no longer need.',
+    )
+    expect(gentle).not.toContain('Stamp each output with ctx_reduce as soon as')
     expect(buildChannel1Reminder('firm', 87_000, 5)).toContain('Make a ctx_reduce pass now')
     expect(buildChannel1Reminder('urgent', 87_000, 5)).toContain('Call ctx_reduce now, before your next tool call')
     expect(buildChannel1Reminder('gentle', 87_000, 5, undefined, true)).toContain('Still unstamped:')
@@ -91,7 +95,13 @@ describe('desk section', () => {
     expect(desk).toContain('## Magic Context')
     expect(desk).toContain('long-term partner on this project')
     expect(desk).toContain('ctx_reduce')
-    expect(desk).toContain('Stamp as soon as an item has served its purpose, not at the end of the turn')
+    expect(desk).toContain('Stamp at most once per turn, at the end: add one `ctx_reduce` to the last batch of tool calls your turn makes')
+    expect(desk).toContain('naming every large item you no longer need for the work ahead')
+    expect(desk).toContain('A stamp takes effect only at the next sweep, so stamping on every step costs output and saves nothing')
+    expect(desk).toContain('Never call it on its own after your final answer')
+    expect(desk).toContain('When Magic Context\'s reminder arrives in the middle of a turn, stamp in your next batch instead')
+    expect(desk).toContain('Do it silently: nobody wants to read "I\'ll drop these outputs"')
+    expect(desk).not.toContain('Stamp as soon as an item has served its purpose')
     expect(desk).toContain('you don\'t pick the moment, you only stamp')
     expect(desk).toContain('Reduction prompts are routine housekeeping')
     expect(desk).toContain('<system-reminder>')

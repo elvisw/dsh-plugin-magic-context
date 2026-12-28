@@ -1,6 +1,6 @@
 # 上游 Magic Context v0.49.181 特性评估与可移植候选（2026-12-28）
 
-> Status: research note — 只记录上游新特性与本 fork 的可移植候选，未排期、未实施，也不改变 `PARITY.md` §B/§C/§D 的对齐判定。
+> Status: research note — 2026-12-28 首批三项（`ctx_reduce` 指导语、CJK 短词检索、日志脱敏）已移植到分支 `feat/upstream-port-batch-1`（未发布）；其余候选未排期、未实施。本文不改变 `PARITY.md` §B/§C/§D 的对齐判定。
 > Scope: 上游 `cortexkit/magic-context` 稳定线 `v0.49.56 → v0.49.181`，以及 `ck-mc-v1.0.0-alpha` 预发布线。
 
 ## 基线
@@ -36,6 +36,16 @@
 第一批建议做成一个小的「上游低成本跟进」批次：`ctx_reduce` 指导语更新、CJK 短词检索兜底、日志脱敏规则（可选附带 doctor SQLite WAL 提示）。三项彼此独立、不涉及 schema 或 `cordis.patch.yml`，验证范围小，完成后在 `PARITY.md` 记一笔即可。
 
 本次 `0.18.18` 发布只包含 DSH `0.4.0-rc.1` 适配（T46），不实施上述候选。
+
+## 实施状态（2026-12-28）
+
+首批三项已移植到 DSH 适配器（分支 `feat/upstream-port-batch-1`，未发布）：
+
+- `ctx_reduce` 指导语、gentle 提醒与工具描述按上游 `v0.49.127`/`v0.49.139` 更新；DSH 仅工具结果带 `§N§`，文案保留本地适配，不要求给用户消息打标。
+- 显式记忆搜索增加 2–8 字 Han / Hiragana / Katakana / Hangul 短词的字面量兜底（最多 4 个词）；自动搜索提示与非显式搜索不变，沿用同一可见性、过期与日期边界。
+- Journal 写入与镜像使用上游 `packages/plugin/src/shared/redaction.ts` 的脱敏规则（本地落位 `src/core/redaction.ts`），隐藏秘密值并保留 token 计数等诊断数字。
+
+仍未实施：`/ctx-recomp` 暂停/续跑、数据目录权限加固、`dsh-doctor` SQLite WAL 提示、旧对话摘要检索，以及「不建议现在移植」列表中的项目。
 
 ## 参考
 

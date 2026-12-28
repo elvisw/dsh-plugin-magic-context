@@ -457,8 +457,10 @@ export function defineCtxReduceTool(deps: ToolBridgeDeps): unknown {
   return defineTool<{ readonly drop: string }>({
     name: 'ctx_reduce',
     description:
-      'Mark conversation items you no longer need so their tokens are reclaimed. '
+      'Stamp tool outputs you no longer need so their tokens can be reclaimed. '
         + 'Pass tag IDs you saw on tool outputs: drop: "3-5, 1, 9". '
+        + 'Stamp at most once per turn, in the last batch of tool calls your turn makes; '
+        + 'name every large item you no longer need in one call and leave small items alone. '
         + 'Marks are queued and land when the context manager opens its reclaim band; '
         + 'dropped tool outputs become `[dropped §N§]` placeholders. Nothing is lost: '
         + 'ctx_expand returns any original as a new result (the placeholder stays dropped).',

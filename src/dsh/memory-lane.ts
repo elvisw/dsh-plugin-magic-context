@@ -40,6 +40,8 @@ export interface MemoryToolSearch {
     limit?: number
     identity: string
     visibleMemoryIds?: ReadonlySet<number>
+    from?: number
+    to?: number
   }): Promise<{ ok: true; text: string; hits: Array<{ id: number }> } | { ok: false; reason: string }>
 }
 
@@ -488,6 +490,7 @@ export function openMemoryLane(
         query: request.query,
         ...request.limit === undefined ? {} : { limit: request.limit },
         now: Date.now(),
+        explicitSearch: true,
         space: {
           ownIdentities: space.ownIdentities,
           foreignIdentities: space.foreignIdentities,
@@ -496,6 +499,8 @@ export function openMemoryLane(
         queryEmbedding,
         queryModelId: modelId,
         ...request.visibleMemoryIds === undefined ? {} : { visibleMemoryIds: request.visibleMemoryIds },
+        ...request.from === undefined ? {} : { from: request.from },
+        ...request.to === undefined ? {} : { to: request.to },
         // The in-memory fill lane scores candidates lacking stored vectors;
         // default on (the WASM stack ships in-package), bounded by the
         // search lane's MAX_IN_MEMORY_EMBEDDINGS cap. `memory.embedBackfill:

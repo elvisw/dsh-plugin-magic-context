@@ -41,6 +41,10 @@ export const MAX_MEMORY_SEARCH_LIMIT = 25;
 export const MAX_IN_MEMORY_EMBEDDINGS = 32;
 const ID_SHAPED_QUERY_MAX_TOKENS = 5;
 const ID_SHAPED_TOKEN = /^#?\d+$/;
+const SHORT_CJK_TERM =
+  /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,8}$/u;
+/** Every short term is compared with every scoped memory; this bounds that work. */
+const MAX_SHORT_CJK_TERMS = 4;
 
 export interface MemorySearchSpace {
   /** Own identities: full visibility (MC `ownIdentities`). */
@@ -77,6 +81,12 @@ export interface MemorySearchRequest {
   /** A3: which search sources to consider. The adapter's unified lane covers
    *  `memory` only; anything else in the list yields zero hits. */
   readonly sources?: readonly string[]
+  /**
+   * Explicit agent lookup (`ctx_memory action=search`) enables the short-CJK
+   * literal fallback (MC v0.49.138/175). Automatic search hints omit this flag
+   * and stay FTS-only.
+   */
+  readonly explicitSearch?: boolean
 }
 
 export interface MemorySearchHit {
@@ -206,6 +216,91 @@ interface MemorySearchRow {
   createdAt: number
 }
 
+/**
+ * MC addShortCjkTermScores (search.ts:1067-1125). unicode61 keeps an unspaced
+ * run of CJK characters in one token, so the index finds a short term only
+ * where it stands alone. Each of the first four 2-8 char CJK terms is also
+ * looked up as literal text in the scoped rows; remaining terms keep the
+ * ordinary FTS path.
+ */
+function addShortCjkTermScores(
+  ftsScores: Map<number, number>,
+  query: string,
+  memories: readonly MemorySearchRow[],
+  ftsMatches: readonly MemorySearchRow[],
+  searchFts: (query: string) => MemorySearchRow[],
+  metaById: Map<number, MemorySearchRow>,
+): void {
+  const terms = [...new Set(query.split(/\s+/).filter(term => term.length > 0))];
+  const literals = terms
+    .filter(term => SHORT_CJK_TERM.test(term))
+    .slice(0, MAX_SHORT_CJK_TERMS);
+  if (literals.length === 0) return;
+
+  const keepBestRank = (id: number, rank: number): void => {
+    ftsScores.set(id, Math.max(ftsScores.get(id) ?? 0, 1 / (rank + 1)));
+  };
+  const matched = new Set(ftsMatches.map(memory => memory.id));
+  const found = memories
+    .map(memory => ({
+      memory,
+      terms: literals.filter(term => memory.content.includes(term)),
+    }))
+    .filter(entry => entry.terms.length > 0)
+    .sort((left, right) => right.terms.length - left.terms.length);
+  for (const { memory } of found) {
+    if (!metaById.has(memory.id)) metaById.set(memory.id, memory);
+  }
+  const multi = found.filter(entry => entry.terms.length > 1);
+  const multiIds = new Set(multi.map(entry => entry.memory.id));
+  const singleFallback = found.filter(
+    entry => entry.terms.length === 1 && !matched.has(entry.memory.id),
+  );
+  for (const term of literals) {
+    let rank = 0;
+    // A memory matching several eligible terms ranks ahead of single-term hits
+    // (including full-search FTS matches); single-term literal matches keep the
+    // upstream order behind the full-search FTS matches.
+    for (const { memory, terms: own } of multi) {
+      if (rank >= FTS_SEMANTIC_CANDIDATE_LIMIT) break;
+      if (own.includes(term)) keepBestRank(memory.id, rank++);
+    }
+    for (const memory of ftsMatches) {
+      if (multiIds.has(memory.id)) continue;
+      if (memory.content.includes(term)) keepBestRank(memory.id, rank++);
+    }
+    for (const { memory, terms: own } of singleFallback) {
+      if (rank >= FTS_SEMANTIC_CANDIDATE_LIMIT) break;
+      if (own.includes(term)) keepBestRank(memory.id, rank++);
+    }
+  }
+  const rest = terms.filter(term => !literals.includes(term)).join(' ');
+  if (rest) {
+    let rank = ftsMatches.length;
+    for (const memory of searchFts(rest)) {
+      if (matched.has(memory.id)) continue;
+      if (!metaById.has(memory.id)) metaById.set(memory.id, memory);
+      keepBestRank(memory.id, rank++);
+    }
+  }
+  if (multi.length > 0) {
+    // Re-rank the lexical candidates so every multi-term literal match sits
+    // above every single-term hit, preserving the existing score order within
+    // each group (spec REQ-05).
+    const rankedMultiIds = multi
+      .map(entry => entry.memory.id)
+      .filter(id => ftsScores.has(id));
+    const multiSet = new Set(rankedMultiIds);
+    const others = [...ftsScores.keys()]
+      .filter(id => !multiSet.has(id))
+      .sort((left, right) =>
+        (ftsScores.get(right) ?? 0) - (ftsScores.get(left) ?? 0) || left - right);
+    const ordered = [...new Set([...rankedMultiIds, ...others])];
+    ftsScores.clear();
+    ordered.forEach((id, index) => ftsScores.set(id, 1 / (index + 1)));
+  }
+}
+
 export function openMemorySearch(options: {
   readonly dbPath: string
   readonly logger?: {
@@ -314,28 +409,45 @@ export function openMemorySearch(options: {
         db.prepare(ftsSql('?')).all(
           matchValue, request.now, ...params, FTS_SEMANTIC_CANDIDATE_LIMIT,
         ) as unknown as MemorySearchRow[];
-      let ftsRows: MemorySearchRow[] = [];
-      if (hasFts) {
+      const runFtsQuery = (queryText: string): MemorySearchRow[] => {
+        if (!hasFts) return [];
         try {
-          const sanitized = sanitizeFtsQuery(trimmed);
-          if (sanitized.length > 0) ftsRows = runFts(sanitized);
-          if (ftsRows.length === 0) {
-            const relaxed = relaxedFtsQuery(trimmed);
-            if (relaxed.length > 0) ftsRows = runFts(relaxed);
+          const sanitized = sanitizeFtsQuery(queryText);
+          let rows = sanitized.length > 0 ? runFts(sanitized) : [];
+          if (rows.length === 0) {
+            const relaxed = relaxedFtsQuery(queryText);
+            if (relaxed.length > 0) rows = runFts(relaxed);
           }
+          return rows;
         } catch (error) {
           // MC getFtsMatches:793-798 — a failed FTS query is an empty lane.
-          logger?.warn?.(
-            `magic-context FTS lane failed: ${errText(error)}`,
-          );
-          ftsRows = [];
+          logger?.warn?.(`magic-context FTS lane failed: ${errText(error)}`);
+          return [];
+        }
+      };
+      const ftsRows = runFtsQuery(trimmed);
+      const ftsScores = new Map<number, number>(
+        ftsRows.map((row, rank) => [row.id, 1 / (rank + 1)]),
+      );
+      const metaById = new Map<number, MemorySearchRow>(
+        ftsRows.map((row) => [row.id, row]),
+      );
+      if (request.explicitSearch === true) {
+        const terms = [...new Set(trimmed.split(/\s+/).filter(term => term.length > 0))];
+        if (terms.some(term => SHORT_CJK_TERM.test(term))) {
+          const poolRows = db.prepare(
+            `SELECT id, category, content, created_at AS createdAt FROM memories`
+            + ` WHERE status IN ('active','permanent')`
+            + ` AND (expires_at IS NULL OR expires_at > ?)${clause}`,
+          ).all(request.now, ...params) as unknown as MemorySearchRow[];
+          const memories = poolRows.filter(row =>
+            (request.from === undefined || row.createdAt >= request.from)
+            && (request.to === undefined || row.createdAt <= request.to));
+          addShortCjkTermScores(ftsScores, trimmed, memories, ftsRows, runFtsQuery, metaById);
         }
       }
 
       // ── Lane 2: semantic over stored vectors (+ bounded in-memory fill) ───
-      const metaById = new Map<number, MemorySearchRow>(
-        ftsRows.map((row) => [row.id, row]),
-      );
       const stored = new Map<number, Float32Array>();
       const storedIds: number[] = [];
       if (hasVectors && request.queryEmbedding !== null && request.queryModelId !== null) {
@@ -396,9 +508,6 @@ export function openMemorySearch(options: {
       }
 
       // ── Merge (MC mergeMemoryResults:836-904) ─────────────────────────────
-      const ftsScores = new Map<number, number>(
-        ftsRows.map((row, rank) => [row.id, 1 / (rank + 1)]),
-      );
       const hits: MemorySearchHit[] = [];
       let suppressedVisible = 0;
       const candidateIds = new Set<number>([...semanticScores.keys(), ...ftsScores.keys()]);
@@ -447,7 +556,7 @@ export function openMemorySearch(options: {
         ok: true,
         hits: page,
         text: formatSearchResults(trimmed, page),
-        ftsMatches: ftsRows.length,
+        ftsMatches: ftsScores.size,
         semanticMatches: semanticScores.size,
         suppressedVisible,
       };

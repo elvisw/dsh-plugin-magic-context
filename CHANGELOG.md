@@ -7,6 +7,12 @@
 原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
+## [Unreleased]
+
+### Changed
+
+- 移植上游 Magic Context v0.49.181 的首批低成本改进：`ctx_reduce` 指导语改为每轮最多一次、放在最后一次工具调用批次，并更新 gentle 提醒与工具描述；显式记忆搜索为 2–8 字 CJK 短词增加字面量兜底（最多 4 个词，仅显式搜索，自动搜索提示不变）；journal 写入与镜像按上游规则脱敏秘密值，保留 token/计数等诊断数字。
+
 ## [0.18.18] - 2026-12-28
 
 ### Changed

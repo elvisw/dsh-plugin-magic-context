@@ -51,6 +51,101 @@ describe('journal', () => {
     expect(String((redacted.list as unknown[])[20])).toContain('30 items')
   })
 
+  it('redacts secrets in strings and structured payloads while keeping diagnostic counts', () => {
+    const line = redactData(
+      'connect https://alice:s3cretPass@db.example.com password=48151623 max_tokens=4096 Authorization: Bearer abc123def456ghi789',
+    ) as string
+    expect(line).not.toContain('s3cretPass')
+    expect(line).not.toContain('48151623')
+    expect(line).not.toContain('abc123def456ghi789')
+    expect(line).toContain('https://alice:<REDACTED:password>@db.example.com')
+    expect(line).toContain('password=<REDACTED:password>')
+    expect(line).toContain('max_tokens=4096')
+    expect(line).toContain('Authorization: Bearer <REDACTED:bearer>')
+
+    const redacted = redactData({
+      api_key: 'sk-live-abc123XYZsecretvalue',
+      password: 48151623,
+      db_password: 'hunter2-value',
+      max_tokens: 4096,
+      input_tokens: 45000,
+      cache_key: 'cache-key-label',
+      password_min_length: 8,
+      tokens: { input: 45000, output: 120 },
+      hasUsageTokens: true,
+      note: 'password=48151623 tokens.input=45000 max_tokens=4096',
+    }) as Record<string, unknown>
+    expect(redacted.api_key).toBe('<REDACTED:api_key>')
+    expect(redacted.password).toBe('<REDACTED:password>')
+    expect(redacted.db_password).toBe('<REDACTED:db_password>')
+    expect(redacted.max_tokens).toBe(4096)
+    expect(redacted.input_tokens).toBe(45000)
+    expect(redacted.cache_key).toBe('cache-key-label')
+    expect(redacted.password_min_length).toBe(8)
+    expect(redacted.tokens).toEqual({ input: 45000, output: 120 })
+    expect(redacted.hasUsageTokens).toBe(true)
+    expect(String(redacted.note)).not.toContain('48151623')
+    expect(String(redacted.note)).toContain('tokens.input=45000')
+    expect(String(redacted.note)).toContain('max_tokens=4096')
+    expect(redactData(redacted)).toEqual(redacted)
+
+    const containers = redactData({
+      credentials: { user: 'alice', passphrase: 'hunter2' },
+      api_key: ['sk-live-abc123XYZsecretvalue'],
+      password: { value: 'hunter2' },
+      tokens: { input: 45000, output: 120 },
+    }) as Record<string, unknown>
+    expect(containers.credentials).toBe('<REDACTED:credentials>')
+    expect(containers.api_key).toBe('<REDACTED:api_key>')
+    expect(containers.password).toBe('<REDACTED:password>')
+    expect(containers.tokens).toEqual({ input: 45000, output: 120 })
+
+    const circular: Record<string, unknown> = { ok: true }
+    circular.self = circular
+    const bounded = redactData({ meta: circular }) as { meta: { ok: boolean } }
+    expect(bounded.meta.ok).toBe(true)
+    expect(JSON.stringify(bounded)).toContain('[depth]')
+  })
+
+  it('strips secrets from recorded summaries, data and mirror lines', () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'mc-journal-redact-'))
+    const stores = openStores(dataDir)
+    try {
+      const mirrorPath = join(dataDir, 'activity.log')
+      const journal = openJournal({ stores, mirrorPath, level: 'info' })
+      journal.warn('error', 'provider failed with api_key=sk-live-abc123XYZsecretvalue password=48151623', {
+        api_key: 'sk-live-abc123XYZsecretvalue',
+        password: 48151623,
+        max_tokens: 4096,
+        tokens: { input: 45000, output: 120 },
+        hasUsageTokens: true,
+        detail: 'Authorization: Bearer abc123def456ghi789',
+      })
+      const row = stores.listJournal({ limit: 1 })[0]!
+      expect(row.summary).not.toContain('sk-live-abc123XYZsecretvalue')
+      expect(row.summary).not.toContain('48151623')
+      expect(row.summary).toContain('api_key=<REDACTED:api_key>')
+      expect(row.summary).toContain('password=<REDACTED:password>')
+      expect(row.data).toMatchObject({
+        api_key: '<REDACTED:api_key>',
+        password: '<REDACTED:password>',
+        max_tokens: 4096,
+        tokens: { input: 45000, output: 120 },
+        hasUsageTokens: true,
+      })
+      expect(JSON.stringify(row.data)).not.toContain('abc123def456ghi789')
+      const mirrored = readFileSync(mirrorPath, 'utf8')
+      expect(mirrored).not.toContain('sk-live-abc123XYZsecretvalue')
+      expect(mirrored).not.toContain('48151623')
+      expect(mirrored).not.toContain('abc123def456ghi789')
+      expect(mirrored).toContain('max_tokens')
+      expect(mirrored).toContain('"hasUsageTokens":true')
+    } finally {
+      stores.close()
+      rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 40 })
+    }
+  })
+
   it('formats one mirror line per entry', () => {
     const line = formatJournalLine({
       at: 1_700_000_000_000,
