@@ -68,3 +68,14 @@
 - `dist.attestations` 含 npm publish 与 SLSA v1 声明；声明 subject SHA-512 与 registry tarball 实际 SHA-512 一致（`8b8b1d74a366332a669e7e7ad7285b366d1360f6475f3e7d4584c13cd82964d5bf7abe3926c716017da7cf05bbd40bbafc88820a935a77c2f6ebbcf3f8e98e60`），workflow 为 `.github/workflows/release.yml`，invocation 指向 run 52309258290。
 - 日常 `web` profile 本轮未改动（沿用 T46 约束）。
 - 发布核对证据：[evidence/release-0.18.18.json](evidence/release-0.18.18.json)。
+
+### 0.18.19
+
+- 本版本发布上游 Magic Context v0.49.181 首批三项低成本移植：`ctx_reduce` 指导语与提醒、显式记忆搜索 CJK 短词字面量兜底、journal 写入与镜像脱敏。改动不涉及宿主接缝、设置页、schema、配置键或压缩接管范围；沿用既有 T46 宿主验收结论，不重跑隔离宿主 gate（日常 `web` profile 未改动）。
+- 本地门禁全部通过：`git diff --check` clean、`npm run typecheck` 退出 0、`npm test` 86 files / 1084 tests 通过、`npm run check:i18n` ALL PASS、`npm run build` 退出 0；本地候选 tarball 为 4,084,391 bytes、72 files。
+- 发布提交：`94b41f0fbed8def13c3caf470fc19077de5a6656`（`chore(release): 0.18.19`）；[CI run 52318748251](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/52318748251) 在 Node 24.22.3 / 26.x 均通过。
+- [`@elvisw/dsh-magic-context@0.18.19`](https://www.npmjs.com/package/@elvisw/dsh-magic-context/v/0.18.19) 已成为 npm `latest`；[Release run 52318968323](https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/52318968323) 的 tag/registry guard、typecheck、test、build、i18n、pack inspect 与 OIDC publish 全部通过。
+- registry tarball 为 4,084,391 bytes、72 files，与本地 `npm pack` 产物 SHA-256 一致：`8b39a91ff0971af77bc2a0fee0e28f4707a204b42224c3470dd269b7a39db15c`；integrity 为 `sha512-IkelNWGF4BNPlq5QCnWyPTxS4QjVdF9nou8qVTFenbpakkiLe9kYEt7UcMXOhnZaCcEyc+PlPt59FAXEkC4chA==`；解包 72 个文件逐文件 SHA-256 与本地 pack 一致（新增 `lib/core/redaction.js`，故文件数由 71 增至 72）。
+- `lib/client.js` SHA-256 仍为 `0ef907fa274d8e4c6cf74a1cd59b6db6ec1d0c0b65affbf4f55156138f8e8b9e`；`engines.dsh` 仍含精确 `0.4.0-rc.1`。
+- `dist.attestations` 含 npm publish 与 SLSA v1 声明；声明 subject SHA-512 与 registry tarball 实际 SHA-512 一致（`2247a5356185e0134f96ae500a75b23d3c52e108d5745f67a2ef2a55315e9dba5a92488b7bd91812ded470c5ce86765a09c13273e3e53ede7d1405c4902e1c84`），workflow 为 `.github/workflows/release.yml`，invocation 指向 run 52318968323。
+- 发布核对证据：[evidence/release-0.18.19.json](evidence/release-0.18.19.json)。

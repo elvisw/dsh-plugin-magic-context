@@ -1,6 +1,6 @@
 # 上游 Magic Context v0.49.181 特性评估与可移植候选（2026-12-28）
 
-> Status: research note — 2026-12-28 首批三项（`ctx_reduce` 指导语、CJK 短词检索、日志脱敏）已移植到分支 `feat/upstream-port-batch-1`（未发布）；其余候选未排期、未实施。本文不改变 `PARITY.md` §B/§C/§D 的对齐判定。
+> Status: research note — 2026-12-28 首批三项（`ctx_reduce` 指导语、CJK 短词检索、日志脱敏）已移植并随 `@elvisw/dsh-magic-context@0.18.19` 发布；其余候选未排期、未实施。本文不改变 `PARITY.md` §B/§C/§D 的对齐判定。
 > Scope: 上游 `cortexkit/magic-context` 稳定线 `v0.49.56 → v0.49.181`，以及 `ck-mc-v1.0.0-alpha` 预发布线。
 
 ## 基线
@@ -39,7 +39,7 @@
 
 ## 实施状态（2026-12-28）
 
-首批三项已移植到 DSH 适配器（分支 `feat/upstream-port-batch-1`，未发布）：
+首批三项已移植到 DSH 适配器并随 `@elvisw/dsh-magic-context@0.18.19` 发布：
 
 - `ctx_reduce` 指导语、gentle 提醒与工具描述按上游 `v0.49.127`/`v0.49.139` 更新；DSH 仅工具结果带 `§N§`，文案保留本地适配，不要求给用户消息打标。
 - 显式记忆搜索增加 2–8 字 Han / Hiragana / Katakana / Hangul 短词的字面量兜底（最多 4 个词）；自动搜索提示与非显式搜索不变，沿用同一可见性、过期与日期边界。
