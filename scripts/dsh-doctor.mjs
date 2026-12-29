@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { doctorDomainFindings } from './domain-checks.mjs'
 import { profileHygieneFindings } from './profile-checks.mjs'
+import { sqliteWalRiskFinding } from './sqlite-checks.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const PKG = join(HERE, '..')
@@ -94,6 +95,22 @@ const age = (at) => {
 }
 const readOnly = (path) => new DatabaseSync(path, { readOnly: true })
 const maxVersion = (db) => db.prepare('SELECT MAX(version) AS v FROM schema_migrations WHERE version < 10000').get()?.v
+const levelGlyph = { ok: '✓', info: ' ', warn: '⚠' }
+const sqliteVersionOf = (db) => {
+  try {
+    const row = db.prepare('SELECT sqlite_version() AS version').get()
+    return typeof row?.version === 'string' ? row.version : undefined
+  } catch {
+    return undefined
+  }
+}
+let sqliteVersionReported = false
+const reportSqliteVersion = (db) => {
+  if (sqliteVersionReported) return
+  sqliteVersionReported = true
+  const finding = sqliteWalRiskFinding(sqliteVersionOf(db))
+  say(levelGlyph[finding.level] ?? ' ', finding.text)
+}
 
 // ── 1. 自有语料库：fence 裁决（不是打印版本，而是"现在能不能写、下次迁移会怎样"） ──
 open('1. 自有语料库（corpus fence）')
@@ -104,6 +121,7 @@ if (!existsSync(MC_STORE)) {
   try {
     const db = readOnly(MC_STORE)
     const version = Number(maxVersion(db) ?? 0)
+    reportSqliteVersion(db)
     db.close()
     const headroom = CEILING - version
     say(' ', `路径 ${MC_STORE}`)
@@ -132,6 +150,7 @@ if (!existsSync(ADAPTER_DB)) {
     const db = readOnly(ADAPTER_DB)
     const meta = db.prepare("SELECT value FROM meta WHERE key='schema_version'").get()?.value
     const journal = db.prepare('SELECT COUNT(*) AS n, MIN(at) AS first, MAX(at) AS last FROM journal').get()
+    reportSqliteVersion(db)
     db.close()
     const live = Number(meta ?? 0)
     say(' ', `${ADAPTER_DB}`)
@@ -142,6 +161,10 @@ if (!existsSync(ADAPTER_DB)) {
     bad(`打开失败：${error.message}`)
   }
   if (existsSync(ACTIVITY_LOG)) say(' ', `activity.log ${(statSync(ACTIVITY_LOG).size / 1024).toFixed(0)} KB`)
+}
+if (!sqliteVersionReported) {
+  const finding = sqliteWalRiskFinding(undefined)
+  say(levelGlyph[finding.level] ?? ' ', finding.text)
 }
 
 // ── 3. 事件车道心跳（静默失效检测；启发式，只 WARN 不阻断） ──

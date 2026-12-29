@@ -1,6 +1,6 @@
 # 上游 Magic Context v0.49.181 特性评估与可移植候选（2026-12-28）
 
-> Status: research note — 2026-12-28 首批三项（`ctx_reduce` 指导语、CJK 短词检索、日志脱敏）已移植并随 `@elvisw/dsh-magic-context@0.18.19` 发布；其余候选未排期、未实施。本文不改变 `PARITY.md` §B/§C/§D 的对齐判定。
+> Status: research note — 2026-12-28 首批三项（`ctx_reduce` 指导语、CJK 短词检索、日志脱敏）已移植并随 `@elvisw/dsh-magic-context@0.18.19` 发布；2026-12-29 仅补上 `dsh-doctor` 的 SQLite WAL 风险提示。其余稳定线候选经确认暂不移植，旧对话摘要检索等 alpha 稳定后再评估。本文不改变 `PARITY.md` §B/§C/§D 的对齐判定。
 > Scope: 上游 `cortexkit/magic-context` 稳定线 `v0.49.56 → v0.49.181`，以及 `ck-mc-v1.0.0-alpha` 预发布线。
 
 ## 基线
@@ -45,7 +45,11 @@
 - 显式记忆搜索增加 2–8 字 Han / Hiragana / Katakana / Hangul 短词的字面量兜底（最多 4 个词）；自动搜索提示与非显式搜索不变，沿用同一可见性、过期与日期边界。
 - Journal 写入与镜像使用上游 `packages/plugin/src/shared/redaction.ts` 的脱敏规则（本地落位 `src/core/redaction.ts`），隐藏秘密值并保留 token 计数等诊断数字。
 
-仍未实施：`/ctx-recomp` 暂停/续跑、数据目录权限加固、`dsh-doctor` SQLite WAL 提示、旧对话摘要检索，以及「不建议现在移植」列表中的项目。
+### 2026-12-29 补充
+
+- 已移植：`dsh-doctor` 读取 `sqlite_version()`，对受 SQLite WAL reset 并发损坏缺陷影响的运行时版本（3.7.0–3.51.2，排除回移 3.44.6+/3.50.7+）给出非阻断警告；版本未知或无法解析时仅提示信息。实现在 `scripts/sqlite-checks.mjs`，由 `scripts/dsh-doctor.mjs` 调用。
+- 经用户确认暂不移植：`/ctx-recomp` 暂停/续跑/丢弃语义、数据目录 `0700/0600` 权限加固。本地 `/ctx-recomp` 保持原地替换且失败不写坏已完成部分的现状。
+- 继续搁置：旧对话摘要参与 `ctx_search`（`ck-mc-v1.0.0-alpha2` #992）尚未脱离 alpha，不纳入本适配器；「不建议现在移植」列表中的项目也不变。
 
 ## 参考
 

@@ -28,7 +28,10 @@ This document records the **effective-behavior contract** between the DSH port
 > The first low-cost batch was then ported: `ctx_reduce` guidance and gentle
 > reminder (`v0.49.127`/`v0.49.139`), explicit short-CJK literal memory search
 > (`v0.49.138`/`v0.49.175`), and journal secret redaction (`v0.49.144`/`v0.49.175`).
-> The remaining candidates stay deferred; this is still not a full parity claim.
+> On 2026-12-29 the `dsh-doctor` SQLite WAL reset warning (`v0.49.96`) was
+> ported; `/ctx-recomp` pause/resume and data-directory permission hardening were
+> intentionally not ported, and the alpha-line summary search remains deferred.
+> The other candidates stay deferred; this is still not a full parity claim.
 
 | Item | Value |
 |---|---|
@@ -266,7 +269,9 @@ does not segment CJK; that is recorded as a separate decision item, not covered 
 | `historian_chunk` (MC side) | replaced | the plugin implements chunk planning directly (`src/dsh/historian.ts:380`) |
 | per-request projection seam | absent | it would violate the host's reconstructability rule (`host: packages/core/session/src/surface.ts:85`), which is why §B2 stays host-imposed |
 | `protected_tools` holds (per-tool kept results) | absent | not ported: the lane reached v0.46.0 through introduce → revert → restore → restrict, so it is not yet a stable target. This plugin's emergency model keeps the protection *window* (`clamp(contextWindow × 5%, 8k, 64k)`) plus a count floor (`src/dsh/emergency.ts`), which is what §B's reclaim lane needs |
-| `/ctx-recomp` recompaction | **ported** (different carrier) | `src/dsh/recomp.ts` + the `ctx-recomp` command: it re-runs the historian over the compartment's original span — the shadowed events are still in the log (`seams.nodesForSeqs`) — and replaces the stored digest in place. Upstream's staging promotion, placeholder rewriting and compartment lease are unnecessary here because the digest is rendered from the store, not from the wire; the placeholder node only marks the span |
+| `/ctx-recomp` recompaction | **ported** (different carrier) | `src/dsh/recomp.ts` + the `ctx-recomp` command: it re-runs the historian over the compartment's original span — the shadowed events are still in the log (`seams.nodesForSeqs`) — and replaces the stored digest in place. Upstream's staging promotion, placeholder rewriting and compartment lease are unnecessary here because the digest is rendered from the store, not from the wire; the placeholder node only marks the span. Upstream pause/discard/resume staging (`v0.49.89`) is intentionally not ported (2026-12-29); a failed target keeps its old digest |
+| data-directory permission tightening (`v0.49.89`) | absent (intentional) | POSIX `0700/0600` tree tightening is not ported (2026-12-29): the primary host is Windows and Windows ACL behavior must not be disturbed |
+| old-conversation summary search (`ck-mc-v1.0.0-alpha2` #992) | deferred | alpha-line feature; revisit only after the upstream feature leaves alpha |
 | `/ctx-flush` manual queue flush | **ported** (DSH adaptation) | `src/dsh/flush-command.ts` marks current-session pending drops; the next preStep's flush lane lands them through the same helper as the automatic execute band. Upstream's separate cache-refresh/materialization signals have no DSH equivalent: the next request is assembled from the mutated session surface. No Historian, recomp, summary, force reclaim, or compartment publish |
 | watermark age reclaim (`tool-reclaim`) | absent | upstream auto-drops active tool tags at or below a watermark once they are worth `AGE_RECLAIM_MIN_TOKENS`; this plugin reclaims only on model stamps and in the force band |
 | historian calibration anchors (`reference-retrieval` + 60 seeds) | absent | our historian prompt carries instructions but no scored anchors, so importance calibration is guesswork here (and importance drives tier, decay and promotion) |
