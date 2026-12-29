@@ -7,6 +7,12 @@
 原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
+## [0.18.20] - 2026-12-29
+
+### Added
+
+- `dsh-doctor` 新增 SQLite 运行时 WAL reset 并发损坏风险提示：读取 `sqlite_version()`，对受影响的 3.7.0–3.51.2（排除回移 3.44.6+/3.50.7+）输出非阻断警告，版本未知或无法解析时仅输出信息；不改变 doctor 退出码、文件或数据库。
+
 ## [0.18.19] - 2026-12-28
 
 ### Changed
@@ -484,6 +490,7 @@ npm Trusted Publishing（OIDC）：仓库不再保存任何 npm 凭据，发布�
 
 0.12.0 之前的 tag 位于上游仓库 `wk544863858/dsh-plugin-magic-context`；从 0.12.0 起，版本与 tag 属于本 fork。
 
+[0.18.20]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.19...v0.18.20
 [0.18.19]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.18...v0.18.19
 [0.18.18]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.17...v0.18.18
 [0.18.17]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.16...v0.18.17

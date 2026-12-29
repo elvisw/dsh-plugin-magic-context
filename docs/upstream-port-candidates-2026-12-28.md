@@ -1,6 +1,6 @@
 # 上游 Magic Context v0.49.181 特性评估与可移植候选（2026-12-28）
 
-> Status: research note — 2026-12-28 首批三项（`ctx_reduce` 指导语、CJK 短词检索、日志脱敏）已移植并随 `@elvisw/dsh-magic-context@0.18.19` 发布；2026-12-29 仅补上 `dsh-doctor` 的 SQLite WAL 风险提示。其余稳定线候选经确认暂不移植，旧对话摘要检索等 alpha 稳定后再评估。本文不改变 `PARITY.md` §B/§C/§D 的对齐判定。
+> Status: research note — 2026-12-28 首批三项（`ctx_reduce` 指导语、CJK 短词检索、日志脱敏）已移植并随 `@elvisw/dsh-magic-context@0.18.19` 发布；2026-12-29 仅补上 `dsh-doctor` 的 SQLite WAL 风险提示并随 `@elvisw/dsh-magic-context@0.18.20` 发布。其余稳定线候选经确认暂不移植，旧对话摘要检索等 alpha 稳定后再评估。本文不改变 `PARITY.md` §B/§C/§D 的对齐判定。
 > Scope: 上游 `cortexkit/magic-context` 稳定线 `v0.49.56 → v0.49.181`，以及 `ck-mc-v1.0.0-alpha` 预发布线。
 
 ## 基线
