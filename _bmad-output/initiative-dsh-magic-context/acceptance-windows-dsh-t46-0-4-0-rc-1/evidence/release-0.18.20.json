@@ -1,0 +1,31 @@
+{
+  "package": "@elvisw/dsh-magic-context@0.18.20",
+  "tag": "v0.18.20",
+  "commit": "f5fb37539c568375cf24405dc97878944e65f24b",
+  "ci": "https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/52546286734",
+  "releaseRun": "https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/52546482429",
+  "distTags": {
+    "bootstrap": "0.0.0-bootstrap.0",
+    "latest": "0.18.20"
+  },
+  "tarball": "https://registry.npmjs.org/@elvisw/dsh-magic-context/-/dsh-magic-context-0.18.20.tgz",
+  "tarballBytes": 4084378,
+  "tarballSha256": "b212e1edca91a7e10d81cc4b73960b55052aaf95096e1875d218a3ef25e8c59b",
+  "integrity": "sha512-gD7cfzGPOUF6nhmYwrQxIsDO/25PiQDeOQ8pKYJZuVRIL0uIK4wmZ8gIJnCT+rFn9cWayaXuNFfBUuYZqGCENw==",
+  "membersMatchingLocalPack": 72,
+  "clientSha256": "0ef907fa274d8e4c6cf74a1cd59b6db6ec1d0c0b65affbf4f55156138f8e8b9e",
+  "provenance": {
+    "url": "https://registry.npmjs.org/-/npm/v1/attestations/@elvisw%2fdsh-magic-context@0.18.20",
+    "predicates": [
+      "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+      "https://slsa.dev/provenance/v1"
+    ],
+    "subjectSha512": "803edc7f318f39417a9e1998c2b43122c0ceff6e4f8900de390f29298259b954482f4b882b8c2667c808267093fab167f5c59ac9a5ee3457c152e619a8608437",
+    "workflow": ".github/workflows/release.yml",
+    "invocation": "https://github.com/elvisw/dsh-plugin-magic-context/actions/runs/52546482429/attempts/1"
+  },
+  "dailyWeb": {
+    "modified": false,
+    "note": "本轮发布未修改日常 web profile，沿用 T46 约束。"
+  }
+}
