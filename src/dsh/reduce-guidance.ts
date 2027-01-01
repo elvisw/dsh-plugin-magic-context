@@ -214,6 +214,8 @@ export interface ReduceTrackerState {
   lastBand?: NudgeBand
   lastOrdinal: number
   lastOrdinalTurn?: number
+  /** Reminder emitted for the current turn, replayed by a same-turn reassembly. */
+  lastReminder?: { turn: number; band: NudgeBand; text: string }
 }
 
 export class ReduceNudgeTracker {

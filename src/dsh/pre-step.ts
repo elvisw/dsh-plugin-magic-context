@@ -965,35 +965,56 @@ export function injectReduceGuidance(deps: PreStepDeps): void {
           const tailToolTokens = tagged.reduce((total, node) => total + Math.ceil(node.textLength / 4), 0)
           const undropped = tagged.filter(node => !node.isPlaceholder)
           const undroppedTokens = undropped.reduce((total, node) => total + Math.ceil(node.textLength / 4), 0)
+          // DSH calls this provider twice per step: preStep's systemPrompt.assemble
+          // passes a `toolStep` preview context, while step()'s refreshContext
+          // (which actually builds the request) omits it. A preview must not
+          // consume the fire state or journal the nudge, or the request assembly
+          // sees the same band/turn as held and sends nothing.
+          const isPreview = typeof assembly === 'object' && assembly !== null && 'toolStep' in assembly
           const state = reduceTracker.state(sessionId)
+          const turn = state.realUserTurnCount
           const nudge = decideReduceNudge({
             tailToolTokens,
             undroppedTokens,
-            realUserTurnCount: state.realUserTurnCount,
+            realUserTurnCount: turn,
             ...state.lastBand === undefined ? {} : { lastBand: state.lastBand },
             lastOrdinal: state.lastOrdinal,
             ...state.lastOrdinalTurn === undefined ? {} : { lastOrdinalTurn: state.lastOrdinalTurn },
           })
-          // The turn MUST be the session's real user-turn count, not a literal:
-          // record persists it as lastOrdinalTurn, and decideReduceNudge's
-          // sticky gap is realUserTurnCount - lastOrdinalTurn. A literal 0 made
-          // the gap read as the WHOLE turn count, so any session past 5 user
-          // turns re-fired its channel2 reminder on every system-prompt
-          // assembly (measured live 2026-10-25: 33 reminders in 11 minutes,
-          // each double-journaled by the host's assemble→preStep-append→
-          // reassemble cycle).
-          reduceTracker.record(sessionId, nudge, state.realUserTurnCount)
+          // Replay the first assembly's reminder for a same-turn reassembly so
+          // the outgoing request carries it, without incrementing the ordinal or
+          // journaling twice.
+          if (!isPreview && !nudge.fire && nudge.sticky
+            && state.lastReminder !== undefined
+            && state.lastReminder.turn === turn
+            && state.lastReminder.band === nudge.band) {
+            return state.lastReminder.text
+          }
+          if (!isPreview) {
+            // The turn MUST be the session's real user-turn count, not a literal:
+            // record persists it as lastOrdinalTurn, and decideReduceNudge's
+            // sticky gap is realUserTurnCount - lastOrdinalTurn. A literal 0 made
+            // the gap read as the WHOLE turn count, so any session past 5 user
+            // turns re-fired its channel2 reminder on every system-prompt
+            // assembly (measured live 2026-10-25: 33 reminders in 11 minutes,
+            // each double-journaled by the host's assemble→preStep-append→
+            // reassemble cycle).
+            reduceTracker.record(sessionId, nudge, turn)
+          }
           if (!nudge.fire || nudge.level === undefined) return ''
           const hints = undropped.slice(0, 4).map(node => ({ tagNumber: node.tagNumber as number }))
           const reminder = nudge.level === 'channel2'
             ? buildChannel2Reminder(undroppedTokens, undropped.length, hints)
             : buildChannel1Reminder(nudge.level, undroppedTokens, undropped.length, hints, nudge.sticky)
-          journal?.info('pass', `reduce nudge (${nudge.level})`, {
-            decision: 'reduce-nudge',
-            band: nudge.band,
-            tailToolTokens,
-            undroppedTokens,
-          }, sessionId)
+          if (!isPreview) {
+            state.lastReminder = { turn, band: nudge.band, text: reminder }
+            journal?.info('pass', `reduce nudge (${nudge.level})`, {
+              decision: 'reduce-nudge',
+              band: nudge.band,
+              tailToolTokens,
+              undroppedTokens,
+            }, sessionId)
+          }
           return reminder
         } catch {
           // A closed store mid-remount must degrade to no reminder.

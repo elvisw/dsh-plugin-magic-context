@@ -16,3 +16,7 @@
 - source_plan: `tickets/story-dsh-0-4-0-rc-1-result.md`
   summary: 上游 Magic Context v0.49.181 特性评估与可移植候选已记录，待排期决定。
   evidence: `docs/upstream-port-candidates-2026-12-28.md`；建议首批为 `ctx_reduce` 指导语更新、CJK 短词检索兜底、日志脱敏规则（可选 doctor SQLite WAL 提示）。本轮 0.18.18 只发布 DSH 0.4.0-rc.1 适配，不实施这些候选。
+
+- source_plan: `tickets/bug-reduce-nudge-dsh-system-prompt-result.md`
+  summary: T47 复核发现既有 `observeUserMessage` 可能把 runtime-context 快照变化误计为新的真实用户轮，使 5 轮 sticky 间隔提前到达。
+  evidence: `src/dsh/pre-step.ts:236-237` 以 `messages.at(-1)?.id` 观察用户消息；DSH 0.4 的 runtime-context 每次快照变化都会生成新 UUID 的 user message。该行为在 T47 基线已存在，且 T47 明确不改 sticky 间隔；如需修复另开票处理。

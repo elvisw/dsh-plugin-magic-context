@@ -159,9 +159,11 @@ describe('injectReduceGuidance wiring — the sticky gap survives the real call 
    * minutes on one session, each double-journaled by the host's assemble →
    * preStep-append → reassemble cycle). The pure decideReduceNudge tests above
    * stayed green because they hand-feed lastOrdinalTurn; this test drives the
-   * actual wiring.
+   * actual wiring. It also pins the DSH per-step double assembly: the second
+   * assembly of the SAME user turn must replay the reminder (the request is
+   * built from it), while later user turns still respect the sticky gap.
    */
-  it('records the real user-turn count, so same-band reminders hold between assemblies and refire only after 5 user turns', () => {
+  it('replays the reminder on a same-turn reassembly and holds same-band across user turns until the 5-turn gap', () => {
     // Capture the dynamic context provider registered with the SystemPrompt service.
     let render: ((assembly: unknown) => string) | undefined
     const systemPrompt = {
@@ -211,14 +213,27 @@ describe('injectReduceGuidance wiring — the sticky gap survives the real call 
     // call site fire on every single assembly.
     for (let turn = 1; turn <= 6; turn += 1) tracker.observeUserMessage('s1', `m${turn}`)
 
-    // First assembly of the turn: fires channel2 exactly once.
-    expect(text(assembly)).toContain('Your next step: call ctx_reduce')
+    // DSH's preStep preview assembly carries `toolStep`; it must not consume
+    // the fire state or journal the nudge.
+    const preview = text({ ...assembly, toolStep: {} })
+    expect(preview).toContain('Your next step: call ctx_reduce')
+    expect(tracker.state('s1').lastOrdinal).toBe(0)
+    expect(tracker.state('s1').lastOrdinalTurn).toBeUndefined()
+    expect(nudges()).toBe(0)
+
+    // First request assembly of the turn: fires channel2 exactly once.
+    const first = text(assembly)
+    expect(first).toBe(preview)
     expect(tracker.state('s1').lastOrdinalTurn).toBe(6)
     expect(nudges()).toBe(1)
 
-    // The host's per-step double assembly (assemble → preStep append →
-    // reassemble), same band, 0 turns later: held — no reminder, no journal row.
-    expect(text(assembly)).toBe('')
+    // A same-turn repeated non-preview refresh (e.g. the host retry loop)
+    // sees the same band and user turn as held: replay the same reminder so
+    // the next request carries it, without advancing ordinal or journaling a
+    // second nudge.
+    expect(text(assembly)).toBe(first)
+    expect(tracker.state('s1').lastOrdinalTurn).toBe(6)
+    expect(tracker.state('s1').lastOrdinal).toBe(1)
     expect(nudges()).toBe(1)
 
     // Four more user turns: still held (gap < 5).
@@ -229,11 +244,15 @@ describe('injectReduceGuidance wiring — the sticky gap survives the real call 
     expect(nudges()).toBe(1)
 
     // The 5th user turn past the last ordinal: refires, ordinal 2, and the
-    // recorded turn advanced with it.
+    // recorded turn advanced with it; its same-turn replay also survives.
     tracker.observeUserMessage('s1', 'm11')
-    expect(text(assembly)).toContain('Your next step: call ctx_reduce')
+    const refired = text(assembly)
+    expect(refired).toContain('Your next step: call ctx_reduce')
     expect(tracker.state('s1').lastOrdinal).toBe(2)
     expect(tracker.state('s1').lastOrdinalTurn).toBe(11)
+    expect(nudges()).toBe(2)
+    expect(text(assembly)).toBe(refired)
+    expect(tracker.state('s1').lastOrdinal).toBe(2)
     expect(nudges()).toBe(2)
   })
 })
