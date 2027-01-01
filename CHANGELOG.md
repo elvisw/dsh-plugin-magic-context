@@ -7,6 +7,12 @@
 原项目采用 MIT，Copyright (c) 2025 Ufuk Altinok。代码出处、被 vendored 的第三方文件与
 钉住的上游 revision 见 [NOTICE](NOTICE)；上游自身的变更历史请见上游仓库。
 
+## [0.18.21] - 2027-01-02
+
+### Fixed
+
+- 修复 DSH `0.4.0-rc.1` 每个 step 的 preview `systemPrompt.assemble()` 消耗 `ctx_reduce` 提醒状态、导致真正请求的 `refreshContext()` 返回空提醒的问题：preview 组装现在只计算提醒，不推进 tracker 状态或写日志；真正请求组装记录一次，同轮重复组装复用同一提醒。
+
 ## [0.18.20] - 2026-12-29
 
 ### Added
@@ -490,6 +496,7 @@ npm Trusted Publishing（OIDC）：仓库不再保存任何 npm 凭据，发布�
 
 0.12.0 之前的 tag 位于上游仓库 `wk544863858/dsh-plugin-magic-context`；从 0.12.0 起，版本与 tag 属于本 fork。
 
+[0.18.21]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.20...v0.18.21
 [0.18.20]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.19...v0.18.20
 [0.18.19]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.18...v0.18.19
 [0.18.18]: https://github.com/elvisw/dsh-plugin-magic-context/compare/v0.18.17...v0.18.18
