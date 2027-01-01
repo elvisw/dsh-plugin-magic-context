@@ -2,7 +2,7 @@
 title: "reduce nudge 在 DSH 双次 system prompt 组装时丢失"
 ticket: 47
 created: '2027-01-02'
-status: built
+status: done
 baseline_revision: '0cf557c8740fee3f2074c9f23ece8ac6d9f8c8b8'
 route: oneshot
 route_source: auto
